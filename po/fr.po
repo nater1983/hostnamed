@@ -6,10 +6,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: hostnamed 0.2.7\n"
 "Report-Msgid-Bugs-To: https://github.com/nater1983/hostnamed/issues\n"
-"POT-Creation-Date: 2025-01-01 00:00+0000\n"
+"POT-Creation-Date: 2026-11-29 22:47+0000\n"
 "PO-Revision-Date: 2025-01-01 00:00+0000\n"
 "Last-Translator: Automatically generated\n"
-"Language-Team: French <fr@li.org>\n"
+"Language-Team: French <https://hosted.weblate.org/projects/hostnamed/"
+"hostnamed/fr/>\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -25,36 +26,36 @@ msgid "Authentication is required to set the transient host name."
 msgstr ""
 "Une authentification est requise pour définir le nom d'hôte transitoire."
 
-#: data/org.freedesktop.hostname1.policy:22
+#: data/org.freedesktop.hostname1.policy:19
 msgid "Set the static host name"
 msgstr "Définir le nom d'hôte statique"
 
-#: data/org.freedesktop.hostname1.policy:23
+#: data/org.freedesktop.hostname1.policy:20
 msgid "Authentication is required to set the static host name."
 msgstr "Une authentification est requise pour définir le nom d'hôte statique."
 
-#: data/org.freedesktop.hostname1.policy:32
+#: data/org.freedesktop.hostname1.policy:33
 msgid "Set machine information (pretty name, icon, chassis)"
 msgstr "Définir les informations machine (nom d'affichage, icône, châssis)"
 
-#: data/org.freedesktop.hostname1.policy:33
+#: data/org.freedesktop.hostname1.policy:34
 msgid "Authentication is required to set machine information."
 msgstr ""
 "Une authentification est requise pour définir les informations machine."
 
-#: data/org.freedesktop.hostname1.policy:42
+#: data/org.freedesktop.hostname1.policy:43
 msgid "Get the hardware product UUID"
 msgstr "Obtenir l'UUID du produit matériel"
 
-#: data/org.freedesktop.hostname1.policy:43
+#: data/org.freedesktop.hostname1.policy:44
 msgid "Authentication is required to read the hardware product UUID."
 msgstr "Une authentification est requise pour lire l'UUID du produit matériel."
 
-#: data/org.freedesktop.hostname1.policy:52
+#: data/org.freedesktop.hostname1.policy:53
 msgid "Get the hardware serial number"
 msgstr "Obtenir le numéro de série matériel"
 
-#: data/org.freedesktop.hostname1.policy:53
+#: data/org.freedesktop.hostname1.policy:54
 msgid "Authentication is required to read the hardware serial number."
 msgstr ""
 "Une authentification est requise pour lire le numéro de série matériel."
