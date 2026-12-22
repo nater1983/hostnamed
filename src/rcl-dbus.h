@@ -1,6 +1,24 @@
 #pragma once
 #include <gio/gio.h>
 
+/* Resolved hostname1 method identifiers used by the D-Bus adapter. */
+typedef enum {
+  RCL_METHOD_UNKNOWN = 0,
+  RCL_METHOD_SET_HOSTNAME,
+  RCL_METHOD_SET_STATIC_HOSTNAME,
+  RCL_METHOD_SET_PRETTY_HOSTNAME,
+  RCL_METHOD_SET_ICON_NAME,
+  RCL_METHOD_SET_CHASSIS,
+  RCL_METHOD_SET_DEPLOYMENT,
+  RCL_METHOD_SET_LOCATION,
+  RCL_METHOD_GET_HARDWARE_SERIAL,
+  RCL_METHOD_GET_PRODUCT_UUID,
+  RCL_METHOD_SET_TAGS,
+  RCL_METHOD_ADD_AND_REMOVE_TAGS,
+  RCL_METHOD_GET_MACHINE_INFO,
+  RCL_METHOD_DESCRIBE,
+} RclHostnameMethod;
+
 GDBusNodeInfo *rcl_dbus_introspection_new (GError **error);
 guint rcl_dbus_register (GDBusConnection *connection, GDBusNodeInfo *introspection,
                          const GDBusInterfaceVTable *vtable, gpointer user_data,
