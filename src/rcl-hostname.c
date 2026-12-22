@@ -1376,13 +1376,33 @@ rcl_hostname_dispatch_method( GDBusConnection       *connection,
     check_polkit_async(ctx,RCL_HOSTNAME_POLKIT_SET_MACHINE_INFO,interactive); return;
   }
   if( method == RCL_METHOD_GET_MACHINE_INFO ) {
-    const gchar *field; gchar *value; g_variant_get(parameters,"(&s)",&field);
-    if(!field[0] || !g_regex_match_simple("^[A-Z][A-Z0-9_]*$",field,0,0)) {
-      g_dbus_method_invocation_return_error(invocation,G_DBUS_ERROR,G_DBUS_ERROR_INVALID_ARGS,"Invalid machine-info field name"); return;
+    const gchar *field;
+    gchar *value;
+
+    g_variant_get (parameters, "(&s)", &field);
+    if (!field[0] ||
+        !g_regex_match_simple ("^[A-Z][A-Z0-9_]*$", field, 0, 0)) {
+      g_dbus_method_invocation_return_error (
+        invocation, G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS,
+        "Invalid machine-info field name");
+      return;
     }
-    value=read_key_value_file(RCL_MACHINE_INFO_FILE,field);
-    if(!value) { g_dbus_method_invocation_return_error(invocation,G_DBUS_ERROR,G_DBUS_ERROR_INVALID_ARGS,"Machine-info field '%s' is not set",field); return; }
-    g_dbus_mif (method == RCL_METHOD_DESCRIBE) {
+
+    value = read_key_value_file (RCL_MACHINE_INFO_FILE, field);
+    if (!value) {
+      g_dbus_method_invocation_return_error (
+        invocation, G_DBUS_ERROR, G_DBUS_ERROR_INVALID_ARGS,
+        "Machine-info field '%s' is not set", field);
+      return;
+    }
+
+    g_dbus_method_invocation_return_value (invocation,
+                                            g_variant_new ("(s)", value));
+    g_free (value);
+    return;
+  }
+
+  if (method == RCL_METHOD_DESCRIBE) {
     ctx = g_new0 (AuthCtx, 1);
     ctx->daemon = g_object_ref (daemon);
     ctx->invocation = g_object_ref (invocation);
