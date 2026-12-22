@@ -134,6 +134,7 @@ if dbus_daemon.found() and gdbus.found()
       ],
       timeout : 90,
       suite : 'integration',
+      is_parallel : false,
     )
   endif
 endif
