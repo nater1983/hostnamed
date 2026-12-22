@@ -6,6 +6,7 @@ import sys
 source = Path(sys.argv[1]).read_text(encoding="utf-8")
 config_source = (Path(sys.argv[1]).parent / "rcl-config.c").read_text(encoding="utf-8")
 dbus_source = (Path(sys.argv[1]).parent / "rcl-dbus.c").read_text(encoding="utf-8")
+tags_source = (Path(sys.argv[1]).parent / "rcl-hostname-tags.c").read_text(encoding="utf-8")
 hostnamectl = Path(sys.argv[2]).read_text(encoding="utf-8")
 interface_xml = Path(sys.argv[3]).read_text(encoding="utf-8")
 
@@ -105,8 +106,8 @@ require("check_polkit_async(ctx, RCL_HOSTNAME_POLKIT_GET_HARDWARE_SERIAL, intera
         "GetHardwareSerial must still use Polkit authorization")
 require("check_polkit_async(ctx,RCL_HOSTNAME_POLKIT_SET_MACHINE_INFO,interactive)" in source,
         "tag updates must still use Polkit authorization")
-require('g_variant_get(parameters,"(@as)",&addv)' in source and
-        'g_variant_get(parameters,"(@as@as)",&addv,&removev)' in source,
+require('g_variant_get(parameters,"(@as)",&addv)' in tags_source and
+        'g_variant_get(parameters,"(@as@as)",&addv,&removev)' in tags_source,
         "tag handlers must parse upstream argument signatures")
 require("RCL_HOSTNAME_POLKIT_GET_DESCRIPTION" in source and
         "check_polkit_async (ctx, RCL_HOSTNAME_POLKIT_GET_DESCRIPTION, TRUE)" in source,
