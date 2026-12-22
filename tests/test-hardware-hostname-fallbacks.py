@@ -6,6 +6,7 @@ import sys
 source_path = Path(sys.argv[1])
 source = source_path.read_text(encoding="utf-8")
 properties_source = Path(sys.argv[2]).read_text(encoding="utf-8")
+operations_source = Path(sys.argv[3]).read_text(encoding="utf-8")
 hardware_source = source_path.parent / "rcl-hardware.c"
 hardware_source = hardware_source.read_text(encoding="utf-8")
 
@@ -34,9 +35,8 @@ require('rcl_hardware_first_usable_dup (a, b, dt)' in hardware,
 require('if (refresh_hardware &&' in properties_source and 'rcl_hardware_snapshot_new' in hardware_source,
         "hardware discovery must be restricted to full refreshes")
 
-static_start = source.index("do_set_static_hostname (RclHostnameDaemon")
-static_end = source.index("/* Execute the requested operation only after Polkit authorizes it. */", static_start)
-static_setter = source[static_start:static_end]
+static_start = operations_source.index("rcl_hostname_do_set_static_hostname (")
+static_setter = operations_source[static_start:]
 require("sethostname (hostname, strlen (hostname))" in static_setter,
         "static hostname setter must pass the configured value unchanged")
 valid_start = source.rindex("rcl_hostname_is_valid( const gchar *name )")
