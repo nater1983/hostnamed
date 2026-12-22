@@ -8,6 +8,7 @@ test(
     join_paths(meson.project_source_root(), 'src', 'rcl-hostname.c'),
     join_paths(meson.project_source_root(), 'slack', 'hostnamectl'),
     join_paths(meson.project_source_root(), 'data', 'org.freedesktop.hostname1.xml'),
+    join_paths(meson.project_source_root(), 'src', 'rcl-hostname-operations.c'),
   ],
 )
 
@@ -44,6 +45,7 @@ test(
     files('test-hardware-hostname-fallbacks.py'),
     join_paths(meson.project_source_root(), 'src', 'rcl-hostname.c'),
     join_paths(meson.project_source_root(), 'src', 'rcl-hostname-properties.c'),
+    join_paths(meson.project_source_root(), 'src', 'rcl-hostname-operations.c'),
   ],
 )
 
