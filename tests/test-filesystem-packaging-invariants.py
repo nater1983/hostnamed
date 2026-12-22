@@ -48,8 +48,8 @@ require("org.freedesktop.hostname1.get-description" in
 # all-zero/all-FF placeholders. Unsupported hardware reads return a stable
 # D-Bus NotSupported error.
 uuid_start = hardware_methods_source.index("parse_uuid_bytes(")
-uuid_end = source.index("static void\ndo_get_product_uuid", uuid_start)
-uuid_fn = source[uuid_start:uuid_end]
+uuid_end = hardware_methods_source.index("static void\nrcl_hostname_do_get_product_uuid", uuid_start)
+uuid_fn = hardware_methods_source[uuid_start:uuid_end]
 for fragment, message in [
     ("input_len != 36", "UUID must have canonical length"),
     ("const gchar *original = str", "UUID validation must retain the original input pointer"),
