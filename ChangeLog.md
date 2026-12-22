@@ -2,6 +2,29 @@
 
 All notable changes to `hostnamed` are documented here, newest release first.
 
+## [Unreleased] - 0.4.1 development
+
+### Compatibility, refactoring, and packaging
+- Completed the hostname daemon source split into focused internal modules for
+  D-Bus properties, hardware identity methods, JSON description, machine tags,
+  machine-info updates, and static/transient hostname operations. Kept
+  authorization and daemon lifecycle handling in the core dispatcher.
+- Tightened the public/private header boundary so D-Bus adapter callbacks,
+  private daemon state, and PolKit action identifiers are not exposed through
+  the public hostname header.
+- Added a D-Bus contract regression test comparing the embedded runtime
+  interface with the shipped XML, including method signatures, argument
+  directions, property types, and access annotations.
+- Verified D-Bus activation and installed data paths for non-systemd systems,
+  and verified Slackware package staging, including `/usr/man` manual pages.
+- Corrected the Meson help text for the default D-Bus system configuration
+  directory.
+- Updated the README source-tree overview and corrected manual-page
+  descriptions for D-Bus-backed status output and pretty-hostname
+  normalization.
+
+## [0.4.0] - 2026-11-15
+
 ## [0.4.0] - 2026-11-15
 
 ### Stable release
