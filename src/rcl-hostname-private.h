@@ -31,6 +31,10 @@
 /* Internal hostname validation shared with the property refresh module. */
 gboolean rcl_hostname_is_valid (const gchar *name);
 
+/* Read-only hardware identity methods, called after Polkit authorization. */
+void rcl_hostname_do_get_product_uuid (GDBusMethodInvocation *invocation);
+void rcl_hostname_do_get_hardware_serial (GDBusMethodInvocation *invocation);
+
 struct _RclHostnameDaemonPrivate
 {
   GDBusConnection  *connection;
