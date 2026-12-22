@@ -35,6 +35,12 @@ gboolean rcl_hostname_is_valid (const gchar *name);
 void rcl_hostname_do_describe (RclHostnameDaemon *daemon,
                                GDBusMethodInvocation *invocation);
 
+/* Machine tag updates, called after Polkit authorization. */
+void rcl_hostname_do_set_tags (RclHostnameDaemon *daemon,
+                               GVariant *parameters,
+                               gboolean add_remove,
+                               GDBusMethodInvocation *invocation);
+
 /* Read-only hardware identity methods, called after Polkit authorization. */
 void rcl_hostname_do_get_product_uuid (GDBusMethodInvocation *invocation);
 void rcl_hostname_do_get_hardware_serial (GDBusMethodInvocation *invocation);
