@@ -32,29 +32,6 @@
 #include "rcl-polkit.h"
 #include "rcl-config.h"
 
-#ifndef IOCTL_VM_SOCKETS_GET_LOCAL_CID
-#define IOCTL_VM_SOCKETS_GET_LOCAL_CID _IO(7, 0xb9)
-#endif
-#ifndef VMADDR_CID_LOCAL
-#define VMADDR_CID_LOCAL 1
-#endif
-#ifndef VMADDR_CID_HOST
-#define VMADDR_CID_HOST 2
-#endif
-#ifndef VMADDR_CID_ANY
-#define VMADDR_CID_ANY 0xffffffffU
-#endif
-
-#ifndef FS_IOC_GETFSUUID
-/* FS_IOC_GETFSUUID was added in Linux 6.9. Keep the UAPI layout local so
- * this still builds with older Slackware kernel headers. */
-struct fsuuid2 {
-  guint8 len;
-  guint8 uuid[16];
-};
-#define FS_IOC_GETFSUUID _IOR(0x15, 0, struct fsuuid2)
-#endif
-
 /* --------------------------------------------------------------------------
    GObject type definitions
    -------------------------------------------------------------------------- */
