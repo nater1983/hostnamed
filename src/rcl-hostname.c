@@ -24,6 +24,8 @@
 #include <errno.h>
 #include <limits.h>
 #include <fcntl.h>
+#include <linux/fs.h>
+#include <sys/ioctl.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -44,6 +46,16 @@
 #include "rcl-polkit.h"
 #include "rcl-dbus.h"
 #include "rcl-config.h"
+
+#ifndef FS_IOC_GETFSUUID
+/* FS_IOC_GETFSUUID was added in Linux 6.9. Keep the UAPI layout local so
+ * this still builds with older Slackware kernel headers. */
+struct fsuuid2 {
+  guint8 len;
+  guint8 uuid[16];
+};
+#define FS_IOC_GETFSUUID _IOR(0x15, 0, struct fsuuid2)
+#endif
 
 /* --------------------------------------------------------------------------
    The org.freedesktop.hostname1 introspection XML.
@@ -98,6 +110,7 @@ struct _RclHostnameDaemonPrivate
   gchar *chassis_asset_tag;
   GVariant *machine_id;
   GVariant *boot_id;
+  GVariant *file_system_id;
   guint32 vsock_cid;
   gchar *hardware_chassis;
   guint64 firmware_date_usec;   /* µs since Unix epoch; G_MAXUINT64 = unknown */
@@ -342,6 +355,31 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
       }
       g_free(id);
     }
+  }
+
+  {
+    struct fsuuid2 fs_uuid = { 0 };
+    guint8 bytes[16] = { 0 };
+    int fd = open ("/var", O_RDONLY | O_CLOEXEC | O_DIRECTORY);
+
+    if (fd >= 0) {
+      if (ioctl (fd, FS_IOC_GETFSUUID, &fs_uuid) == 0 &&
+          fs_uuid.len == sizeof (fs_uuid.uuid))
+        memcpy (bytes, fs_uuid.uuid, sizeof (bytes));
+      close (fd);
+    }
+
+    GVariant *nv = g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE,
+                                               bytes, sizeof (bytes), 1);
+    if (!priv->file_system_id ||
+        !g_variant_equal (priv->file_system_id, nv)) {
+      g_clear_pointer (&priv->file_system_id, g_variant_unref);
+      priv->file_system_id = g_variant_ref_sink (nv);
+      g_variant_builder_add (&changed_props, "{sv}", "FileSystemID",
+                             priv->file_system_id);
+      any_changed = TRUE;
+    } else
+      g_variant_unref (nv);
   }
 
   {
@@ -826,7 +864,9 @@ parse_uuid_bytes( const gchar *str, guchar out[16] )
 static void
 do_get_product_uuid( GDBusMethodInvocation *invocation )
 {
-  gchar          *uuid_str = rcl_hardware_read_dmi( RCL_DMI_PRODUCT_UUID );
+  gchar          *uuid_str = rcl_hardware_is_container ()
+                               ? g_strdup ("")
+                               : rcl_hardware_read_dmi (RCL_DMI_PRODUCT_UUID);
   guchar          raw[16];
   GVariantBuilder bytes;
 
@@ -850,9 +890,9 @@ do_get_product_uuid( GDBusMethodInvocation *invocation )
 static void
 do_get_hardware_serial( GDBusMethodInvocation *invocation )
 {
-  gchar *prod_s  = rcl_hardware_read_dmi( RCL_DMI_PRODUCT_SERIAL );
-  gchar *board_s = rcl_hardware_read_dmi( RCL_DMI_BOARD_SERIAL );
-  gchar *chas_s  = rcl_hardware_read_dmi( RCL_DMI_CHASSIS_SERIAL );
+  gchar *prod_s  = rcl_hardware_is_container () ? g_strdup ("") : rcl_hardware_read_dmi (RCL_DMI_PRODUCT_SERIAL);
+  gchar *board_s = rcl_hardware_is_container () ? g_strdup ("") : rcl_hardware_read_dmi (RCL_DMI_BOARD_SERIAL);
+  gchar *chas_s  = rcl_hardware_is_container () ? g_strdup ("") : rcl_hardware_read_dmi (RCL_DMI_CHASSIS_SERIAL);
   /* Retail boards commonly leave "Default string" / "System Serial Number"
      in some of these; use the first one that holds a real value. */
   gchar *serial  = rcl_hardware_first_usable_dup( prod_s, board_s, chas_s );
@@ -1040,6 +1080,7 @@ rcl_hostname_get_property_value( const gchar *property_name,
   if( g_strcmp0(property_name, "ChassisAssetTag"            ) == 0 ) RETURN_STR(chassis_asset_tag);
   if( g_strcmp0(property_name, "MachineID") == 0 ) return priv->machine_id ? g_variant_ref(priv->machine_id) : g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE,NULL,0,1);
   if( g_strcmp0(property_name, "BootID") == 0 ) return priv->boot_id ? g_variant_ref(priv->boot_id) : g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE,NULL,0,1);
+  if( g_strcmp0(property_name, "FileSystemID") == 0 ) return priv->file_system_id ? g_variant_ref(priv->file_system_id) : g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE, NULL, 0, 1);
   if( g_strcmp0(property_name, "VSockCID") == 0 ) return g_variant_new_uint32(priv->vsock_cid);
   if( g_strcmp0(property_name, "FirmwareDate"              ) == 0 )
     return g_variant_new_uint64 (priv->firmware_date_usec);
@@ -1227,6 +1268,8 @@ rcl_hostname_dispatch_method( GDBusConnection       *connection,
     if(priv->machine_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->machine_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
     g_string_append(js, "],\"BootID\":[");
     if(priv->boot_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->boot_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
+    g_string_append(js, "],\"FileSystemID\":[");
+    if(priv->file_system_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->file_system_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
     g_string_append_printf(js, "],\"VSockCID\":%u,\"FirmwareDate\":%" G_GUINT64_FORMAT "}",
                            priv->vsock_cid, priv->firmware_date_usec);
 
@@ -1385,6 +1428,7 @@ rcl_hostname_daemon_finalize( GObject *object )
   g_free( priv->hardware_chassis );
   g_clear_pointer( &priv->machine_id, g_variant_unref );
   g_clear_pointer( &priv->boot_id, g_variant_unref );
+  g_clear_pointer( &priv->file_system_id, g_variant_unref );
   /* Scalar properties need no heap cleanup. */
 
   G_OBJECT_CLASS(rcl_hostname_daemon_parent_class)->finalize(object);
