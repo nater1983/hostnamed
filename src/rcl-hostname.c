@@ -43,6 +43,7 @@
 #include <polkit/polkit.h>
 
 #include "rcl-hostname.h"
+#include "rcl-hostname-private.h"
 #include "rcl-hardware.h"
 #include "rcl-polkit.h"
 #include "rcl-dbus.h"
@@ -81,57 +82,6 @@ struct fsuuid2 {
 /* --------------------------------------------------------------------------
    Private data
    -------------------------------------------------------------------------- */
-struct _RclHostnameDaemonPrivate
-{
-  GDBusConnection  *connection;
-  GDBusNodeInfo    *introspection;
-  guint             registration_id;
-  guint64           registration_generation;
-  gboolean          debug;
-
-  /* Cached PolKit authority handle, fetched once at startup.  The blocking
-     part of authorisation (the agent dialog) is driven asynchronously so it
-     never stalls the single-threaded main loop. */
-  PolkitAuthority  *authority;
-
-  /* Cached property values.  Refreshed by rcl_daemon_sync_dbus_properties(). */
-  gchar *hostname;
-  gchar *static_hostname;
-  gchar *pretty_hostname;
-  gchar *default_hostname;
-  gchar *hostname_source;
-  gchar *icon_name;
-  gchar *chassis;
-  gchar *deployment;
-  gchar *location;
-  gchar **tags;
-  gchar *kernel_name;
-  gchar *kernel_release;
-  gchar *kernel_version;
-  gchar *os_pretty_name;
-  gchar *os_fancy_name;
-  gchar *os_cpe_name;
-  guint64 os_support_end;
-  gchar *os_home_url;
-  gchar *os_image_id;
-  gchar *os_image_version;
-  gchar *hw_vendor;
-  gchar *hw_model;
-  gchar *hw_sku;
-  gchar *hw_version;
-  gchar *firmware_version;
-  gchar *firmware_vendor;
-  gchar *chassis_asset_tag;
-  GVariant *machine_id;
-  GVariant *boot_id;
-  GVariant *file_system_id;
-  guint32 vsock_cid;
-  gboolean vsock_cid_initialized;
-  gboolean hardware_initialized;
-  gchar *hardware_chassis;
-  guint64 firmware_date_usec;   /* µs since Unix epoch; G_MAXUINT64 = unknown */
-};
-
 /* --------------------------------------------------------------------------
    GObject boilerplate
    -------------------------------------------------------------------------- */
