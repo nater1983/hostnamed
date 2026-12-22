@@ -75,7 +75,8 @@ for fragment, message in [
 ]:
     require(fragment in hardware_source, message)
 require("RCL_DT_SERIAL" in source, "hardware serial must fall back to device-tree serial")
-require("rcl_hardware_snapshot_new" in source and "if (refresh_hardware)" in source,
+require("rcl_hardware_snapshot_new" in hardware_source and
+        "if (refresh_hardware &&" in source,
         "hardware discovery must be gated and use snapshots")
 require("FS_IOC_GETFSUUID" in source and '"FileSystemID"' in source,
         "FileSystemID must use the /var filesystem UUID ioctl")
