@@ -778,6 +778,8 @@ do_set_machine_info( RclHostnameDaemon *daemon, const gchar *key,
 static gboolean
 parse_uuid_bytes( const gchar *str, guchar out[16] )
 {
+  const gchar *original = str;
+  gsize   input_len = str ? strlen (str) : 0;
   gsize   n = 0;
   gint    hi = -1;
   guchar  or_all = 0, and_all = 0xff;
@@ -806,11 +808,11 @@ parse_uuid_bytes( const gchar *str, guchar out[16] )
   }
 
   /* DMI product UUIDs must use canonical 8-4-4-4-12 formatting. */
-  if (strlen (str) != 36)
+  if (input_len != 36)
     return FALSE;
   for (gsize i = 0; i < 36; i++) {
     gboolean hyphen = (i == 8 || i == 13 || i == 18 || i == 23);
-    if (hyphen != (str[i] == '-'))
+    if (hyphen != (original[i] == '-'))
       return FALSE;
   }
   return n == 16 && hi < 0 && or_all != 0 && and_all != 0xff;
@@ -886,11 +888,8 @@ static void do_set_tags(RclHostnameDaemon *daemon, GVariant *parameters,
   gchar *existing=NULL, *joined=NULL;
   GError *error=NULL;
 
-  gboolean interactive;
-
-  if(add_remove) g_variant_get(parameters,"(@as@asb)",&addv,&removev,&interactive);
-  else g_variant_get(parameters,"(@asb)",&addv,&interactive);
-  (void) interactive;
+  if(add_remove) g_variant_get(parameters,"(@as@as)",&addv,&removev);
+  else g_variant_get(parameters,"(@as)",&addv);
 
   if(add_remove) {
     existing=read_key_value_file(RCL_MACHINE_INFO_FILE,"TAGS");
@@ -1125,9 +1124,9 @@ rcl_hostname_dispatch_method( GDBusConnection       *connection,
   /* ---- sensitive hardware reads ---- */
   if( method == RCL_METHOD_GET_HARDWARE_SERIAL )
   {
-    gboolean interactive;
-
-    g_variant_get(parameters, "(b)", &interactive);
+    /* The upstream D-Bus method has no interactive argument.  Permit
+       Polkit to display an authentication prompt when one is available. */
+    gboolean interactive = TRUE;
 
     ctx = g_new0(AuthCtx, 1);
     ctx->daemon = g_object_ref(daemon);
@@ -1154,10 +1153,8 @@ rcl_hostname_dispatch_method( GDBusConnection       *connection,
   }
 
   if( method == RCL_METHOD_SET_TAGS || method == RCL_METHOD_ADD_AND_REMOVE_TAGS ) {
-    gboolean interactive;
-
-    g_variant_get_child(parameters, g_variant_n_children(parameters) - 1,
-                        "b", &interactive);
+    /* These upstream methods have no interactive argument. */
+    gboolean interactive = TRUE;
 
     ctx=g_new0(AuthCtx,1); ctx->daemon=g_object_ref(daemon); ctx->invocation=g_object_ref(invocation);
     ctx->op = method == RCL_METHOD_SET_TAGS ? OP_SET_TAGS : OP_ADD_REMOVE_TAGS;
