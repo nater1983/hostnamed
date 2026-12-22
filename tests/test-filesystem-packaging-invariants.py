@@ -63,12 +63,23 @@ for fragment, message in [
     ("rcl_hardware_first_usable_dup (a, b, NULL)", "HardwareVendor must use DMI vendor fields"),
     ("rcl_hardware_first_usable_dup (a, b, dt)", "hardware model must fall back to device-tree model"),
     ("rcl_hardware_read_dt_string (RCL_DT_MODEL)", "hardware model must read device-tree model"),
+    ("rcl_hardware_is_container", "DMI discovery must be suppressible in containers"),
+    ("hardware_string_is_safe", "firmware strings must be UTF-8 and control-character safe"),
+    ("tm.tm_mday != (int) values[1]", "firmware dates must reject normalized invalid calendar dates"),
     ('"System Product Name"', "common DMI placeholders must be recognized"),
 ]:
     require(fragment in hardware_source, message)
 require("RCL_DT_SERIAL" in source, "hardware serial must fall back to device-tree serial")
 require("rcl_hardware_snapshot_new" in source and "if (refresh_hardware)" in source,
         "hardware discovery must be gated and use snapshots")
+require("FS_IOC_GETFSUUID" in source and '"FileSystemID"' in source,
+        "FileSystemID must use the /var filesystem UUID ioctl")
+require('property name="FileSystemID" type="ay"' in
+        (root / "data/org.freedesktop.hostname1.xml").read_text(encoding="utf-8"),
+        "FileSystemID must be present in the public D-Bus XML")
+require("g_strcmp0 (s->sku, s->model) == 0" in hardware_source and
+        "g_strcmp0 (s->version, s->sku) == 0" in hardware_source,
+        "duplicate SKU/version values must be suppressed")
 
 # hostnamectl is installed by both supported packaging paths and uses D-Bus
 # instead of writing /etc/machine-info itself.
