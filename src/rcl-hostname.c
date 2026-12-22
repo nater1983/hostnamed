@@ -779,10 +779,15 @@ static gboolean
 parse_uuid_bytes( const gchar *str, guchar out[16] )
 {
   const gchar *original = str;
-  gsize   input_len = str ? strlen (str) : 0;
+  gsize   input_len;
   gsize   n = 0;
   gint    hi = -1;
   guchar  or_all = 0, and_all = 0xff;
+
+  if (str == NULL)
+    return FALSE;
+
+  input_len = strlen (str);
 
   for( ; *str; str++ )
   {
