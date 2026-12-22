@@ -70,6 +70,15 @@ def property_equals(env, name, value):
     return result if result and ("'" + value + "'") in result else None
 
 
+def call_method(env, method, *arguments):
+    return subprocess.run(
+        ["gdbus", "call", "--system", "--dest", SERVICE,
+         "--object-path", OBJECT, "--method", SERVICE + "." + method,
+         *arguments],
+        env=env, capture_output=True, text=True, timeout=4, check=False,
+    )
+
+
 def atomic_write(path, content):
     fd, temporary = tempfile.mkstemp(prefix=".hostnamed-test-", dir=str(path.parent))
     try:
@@ -198,6 +207,22 @@ def main():
                                                    "runtime-default-before.example.test"),
                            "initial DefaultHostname")
                 print("PASS: initial hostname, machine-info, and os-release properties")
+
+                machine_info = call_method(env, "GetMachineInfo", "PRETTY_HOSTNAME")
+                if machine_info.returncode != 0 or "'Runtime Before'" not in machine_info.stdout:
+                    fail("GetMachineInfo did not return PRETTY_HOSTNAME: " +
+                         machine_info.stderr.strip())
+                print("PASS: GetMachineInfo returns configured machine-info values")
+
+                invalid_field = call_method(env, "GetMachineInfo", "pretty_hostname")
+                if invalid_field.returncode == 0 or "Invalid machine-info field name" not in invalid_field.stderr:
+                    fail("GetMachineInfo accepted an invalid field name")
+                print("PASS: GetMachineInfo rejects invalid field names")
+
+                missing_field = call_method(env, "GetMachineInfo", "ICON_NAME")
+                if missing_field.returncode == 0 or "is not set" not in missing_field.stderr:
+                    fail("GetMachineInfo did not report an unset field")
+                print("PASS: GetMachineInfo reports unset fields")
 
                 monitor = subprocess.Popen(
                     ["gdbus", "monitor", "--system", "--dest", SERVICE],
