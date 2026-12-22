@@ -7,6 +7,7 @@ source = Path(sys.argv[1]).read_text(encoding="utf-8")
 config_source = (Path(sys.argv[1]).parent / "rcl-config.c").read_text(encoding="utf-8")
 dbus_source = (Path(sys.argv[1]).parent / "rcl-dbus.c").read_text(encoding="utf-8")
 tags_source = (Path(sys.argv[1]).parent / "rcl-hostname-tags.c").read_text(encoding="utf-8")
+machine_info_source = (Path(sys.argv[1]).parent / "rcl-hostname-machine-info.c").read_text(encoding="utf-8")
 hostnamectl = Path(sys.argv[2]).read_text(encoding="utf-8")
 interface_xml = Path(sys.argv[3]).read_text(encoding="utf-8")
 
@@ -62,7 +63,7 @@ require("Preserve comments, malformed lines, and unrelated entries" in writer,
 # Static hostname changes must not write PRETTY_HOSTNAME. The CLI must use
 # hostname1 D-Bus calls, leaving privileged file writes to the daemon.
 static_start = source.index("do_set_static_hostname (")
-static_end = source.index("static void\ndo_set_machine_info", static_start)
+static_end = source.index("/* Execute the requested operation only after Polkit authorizes it. */", static_start)
 static_fn = source[static_start:static_end]
 require("write_machine_info_key" not in static_fn and "PRETTY_HOSTNAME" not in static_fn,
         "static hostname changes must not overwrite PRETTY_HOSTNAME")
@@ -73,6 +74,18 @@ for method in ("SetStaticHostname", "SetHostname", "SetPrettyHostname",
 require("/etc/machine-info" not in hostnamectl and
         "MACHINE_INFO_FILE" not in hostnamectl and "mv " not in hostnamectl,
         "hostnamectl must not write privileged configuration files directly")
+
+# Machine-info updates remain isolated from authorization dispatch. The operation
+# validates values, sanitizes the FQDN-style pretty hostname, writes through
+# the shared atomic machine-info writer, and refreshes exported properties.
+require("rcl_derive_pretty_hostname" in machine_info_source and
+        "rcl_machine_info_value_is_safe" in machine_info_source,
+        "machine-info module must retain pretty-hostname and value validation")
+require("write_machine_info_key (key, name, &error)" in machine_info_source and
+        "rcl_daemon_sync_dbus_properties (daemon)" in machine_info_source,
+        "machine-info operation must persist and refresh exported properties")
+require("rcl_hostname_do_set_machine_info (ctx->daemon" in source,
+        "authorized machine-info requests must dispatch to the dedicated module")
 
 # Machine-info access is restricted to valid field names; unknown/missing
 # fields are rejected instead of exposing arbitrary files.
