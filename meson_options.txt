@@ -56,3 +56,10 @@ option(
   value       : 'wheel',
   description : 'Group allowed to change hostname without authentication',
 )
+
+option(
+  'runtime_config_tests',
+  type        : 'boolean',
+  value       : false,
+  description : 'Enable runtime configuration tests (only safe with isolated /tmp config paths)',
+)
