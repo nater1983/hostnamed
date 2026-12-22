@@ -4,6 +4,7 @@ hostnamed_sources = files(
   'rcl-hostname-properties.c',
   'rcl-hostname-describe.c',
   'rcl-hostname-hardware.c',
+  'rcl-hostname-tags.c',
   'rcl-config.c',
   'rcl-hardware.c',
   'rcl-polkit.c',
