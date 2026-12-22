@@ -50,7 +50,9 @@ const gchar *rcl_hardware_chassis_type_to_icon_name (guint chassis_type);
 const gchar *rcl_hardware_chassis_to_icon_name (const gchar *chassis);
 gboolean     rcl_hardware_chassis_is_known (const gchar *chassis);
 
-/* DMI and device-tree access helpers. Returned strings are newly allocated. */
+/* Container detection and DMI/device-tree access helpers. Returned strings
+ * are newly allocated. DMI identity is suppressed inside containers. */
+gboolean     rcl_hardware_is_container (void);
 gchar       *rcl_hardware_read_dmi (const gchar *path);
 gchar       *rcl_hardware_first_usable_dup (const gchar *a,
                                              const gchar *b,
