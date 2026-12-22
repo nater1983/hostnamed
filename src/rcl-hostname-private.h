@@ -21,6 +21,7 @@
 #pragma once
 
 #include "rcl-hostname.h"
+#include "rcl-dbus.h"
 
 #include <polkit/polkit.h>
 
@@ -107,3 +108,11 @@ void rcl_hostname_do_set_hostname (RclHostnameDaemon *daemon,
 void rcl_hostname_do_set_static_hostname (RclHostnameDaemon *daemon,
                                           const gchar *name,
                                           GDBusMethodInvocation *invocation);
+
+/* D-Bus adapter callbacks; private to the daemon implementation. */
+GVariant *rcl_hostname_get_property_value (const gchar *property_name,
+                                           GError **error, gpointer daemon);
+void rcl_hostname_dispatch_method (GDBusConnection *connection,
+  const gchar *sender, const gchar *object_path, const gchar *interface_name,
+  RclHostnameMethod method, GVariant *parameters,
+  GDBusMethodInvocation *invocation, gpointer daemon);
