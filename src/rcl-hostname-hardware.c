@@ -79,7 +79,7 @@ parse_uuid_bytes( const gchar *str, guchar out[16] )
   return n == 16 && hi < 0 && or_all != 0 && and_all != 0xff;
 }
 
-static void
+void
 rcl_hostname_do_get_product_uuid( GDBusMethodInvocation *invocation )
 {
   gchar          *uuid_str = rcl_hardware_is_container ()
@@ -105,7 +105,7 @@ rcl_hostname_do_get_product_uuid( GDBusMethodInvocation *invocation )
     g_variant_new("(ay)", &bytes) );
 }
 
-static void
+void
 rcl_hostname_do_get_hardware_serial( GDBusMethodInvocation *invocation )
 {
   gchar *prod_s  = rcl_hardware_is_container () ? g_strdup ("") : rcl_hardware_read_dmi (RCL_DMI_PRODUCT_SERIAL);
