@@ -139,22 +139,6 @@ GType              rcl_hostname_daemon_get_type ( void ) G_GNUC_CONST;
 void rcl_daemon_sync_dbus_properties ( RclHostnameDaemon *daemon );
 void rcl_daemon_sync_config_properties ( RclHostnameDaemon *daemon );
 
-/*---------------------------------------------------------------------------
-  Polkit action IDs used when authorising hostname1 method calls.
-  Defined here so the daemon implementation and regression checks can
-  reference the same strings.
- ---------------------------------------------------------------------------*/
-
-#define RCL_HOSTNAME_POLKIT_SET_HOSTNAME   "org.freedesktop.hostname1.set-hostname"
-#define RCL_HOSTNAME_POLKIT_SET_STATIC     "org.freedesktop.hostname1.set-static-hostname"
-#define RCL_HOSTNAME_POLKIT_SET_MACHINE_INFO \
-                                           "org.freedesktop.hostname1.set-machine-info"
-#define RCL_HOSTNAME_POLKIT_GET_PRODUCT_UUID \
-                                           "org.freedesktop.hostname1.get-product-uuid"
-#define RCL_HOSTNAME_POLKIT_GET_HARDWARE_SERIAL \
-                                           "org.freedesktop.hostname1.get-hardware-serial"
-#define RCL_HOSTNAME_POLKIT_GET_DESCRIPTION \
-                                           "org.freedesktop.hostname1.get-description"
 
 G_END_DECLS
 
