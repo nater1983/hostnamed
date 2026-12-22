@@ -1274,7 +1274,6 @@ rcl_hostname_dispatch_method( GDBusConnection       *connection,
                     gpointer               user_data )
 {
   RclHostnameDaemon        *daemon = RCL_HOSTNAME_DAEMON( user_data );
-  RclHostnameDaemonPrivate *priv   = daemon->priv;
   AuthCtx                  *ctx;
 
   /* ---- transient / static hostname ---- */
