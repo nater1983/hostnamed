@@ -639,6 +639,7 @@ typedef enum
   OP_ADD_REMOVE_TAGS,
   OP_GET_PRODUCT_UUID,
   OP_GET_HARDWARE_SERIAL,
+  OP_DESCRIBE,
 } HostnameOp;
 
 typedef struct
@@ -1077,6 +1078,71 @@ out:
 
 /* Execute the requested operation only after Polkit authorizes it. */
 static void
+do_describe (RclHostnameDaemon *daemon, GDBusMethodInvocation *invocation)
+{
+  RclHostnameDaemonPrivate *priv = daemon->priv;
+    GString *js = g_string_new( "{" );
+
+    /* Every string value is JSON-escaped: fields sourced from os-release,
+       DMI and the static hostname are not sanitised at their source and may
+       contain quotes/backslashes/control characters. */
+#define ADD_STR( jname, val )                                       \
+    do {                                                            \
+      gchar *_e = json_escape_string( (val) );                     \
+      g_string_append_printf( js, "\"%s\":\"%s\",", (jname), _e );  \
+      g_free( _e );                                                 \
+    } while( 0 )
+
+    ADD_STR( "Hostname",                  priv->hostname );
+    ADD_STR( "StaticHostname",            priv->static_hostname );
+    ADD_STR( "PrettyHostname",            priv->pretty_hostname );
+    ADD_STR( "DefaultHostname",           priv->default_hostname );
+    ADD_STR( "HostnameSource",            priv->hostname_source );
+    ADD_STR( "IconName",                  priv->icon_name );
+    ADD_STR( "Chassis",                   priv->chassis );
+    ADD_STR( "Deployment",                priv->deployment );
+    ADD_STR( "Location",                  priv->location );
+    g_string_append(js, "\"Tags\":[");
+    for(gsize ti=0; priv->tags && priv->tags[ti]; ti++) { gchar *e=json_escape_string(priv->tags[ti]); if(ti) g_string_append_c(js, ','); g_string_append_printf(js, "\"%s\"", e); g_free(e); }
+    g_string_append(js, "],");
+    ADD_STR( "KernelName",                priv->kernel_name );
+    ADD_STR( "KernelRelease",             priv->kernel_release );
+    ADD_STR( "KernelVersion",             priv->kernel_version );
+    ADD_STR( "OperatingSystemPrettyName", priv->os_pretty_name );
+    ADD_STR( "OperatingSystemFancyName",  priv->os_fancy_name );
+    ADD_STR( "OperatingSystemCPEName",    priv->os_cpe_name );
+    ADD_STR( "HomeURL",                   priv->os_home_url );
+    ADD_STR( "OperatingSystemImageID",    priv->os_image_id );
+    ADD_STR( "OperatingSystemImageVersion", priv->os_image_version );
+    ADD_STR( "HardwareVendor",            priv->hw_vendor );
+    ADD_STR( "HardwareModel",             priv->hw_model );
+    ADD_STR( "HardwareSKU",               priv->hw_sku );
+    ADD_STR( "HardwareVersion",           priv->hw_version );
+    ADD_STR( "FirmwareVersion",           priv->firmware_version );
+    ADD_STR( "FirmwareVendor",             priv->firmware_vendor );
+    ADD_STR( "ChassisAssetTag",            priv->chassis_asset_tag );
+
+#undef ADD_STR
+
+    /* Numeric and byte-array properties finish the JSON object. */
+    g_string_append_printf(js, "\"OperatingSystemSupportEnd\":%" G_GUINT64_FORMAT ",", priv->os_support_end);
+    g_string_append(js, "\"MachineID\":[");
+    if(priv->machine_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->machine_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
+    g_string_append(js, "],\"BootID\":[");
+    if(priv->boot_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->boot_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
+    g_string_append(js, "],\"FileSystemID\":[");
+    if(priv->file_system_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->file_system_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
+    g_string_append_printf(js, "],\"VSockCID\":%u,\"FirmwareDate\":%" G_GUINT64_FORMAT "}",
+                           priv->vsock_cid, priv->firmware_date_usec);
+
+    g_dbus_method_invocation_return_value( invocation,
+      g_variant_new("(s)", js->str) );
+    g_string_free( js, TRUE );
+    return;
+  
+}
+
+static void
 on_polkit_authorized (gpointer user_data)
 {
   AuthCtx *ctx = user_data;
@@ -1117,6 +1183,9 @@ on_polkit_authorized (gpointer user_data)
       break;
     case OP_GET_HARDWARE_SERIAL:
       do_get_hardware_serial( ctx->invocation );
+      break;
+    case OP_DESCRIBE:
+      do_describe (ctx->daemon, ctx->invocation);
       break;
   }
 
@@ -1313,66 +1382,14 @@ rcl_hostname_dispatch_method( GDBusConnection       *connection,
     }
     value=read_key_value_file(RCL_MACHINE_INFO_FILE,field);
     if(!value) { g_dbus_method_invocation_return_error(invocation,G_DBUS_ERROR,G_DBUS_ERROR_INVALID_ARGS,"Machine-info field '%s' is not set",field); return; }
-    g_dbus_method_invocation_return_value(invocation,g_variant_new("(s)",value)); g_free(value); return;
-  }
-
-  if( method == RCL_METHOD_DESCRIBE )
-  {
-    GString *js = g_string_new( "{" );
-
-    /* Every string value is JSON-escaped: fields sourced from os-release,
-       DMI and the static hostname are not sanitised at their source and may
-       contain quotes/backslashes/control characters. */
-#define ADD_STR( jname, val )                                       \
-    do {                                                            \
-      gchar *_e = json_escape_string( (val) );                     \
-      g_string_append_printf( js, "\"%s\":\"%s\",", (jname), _e );  \
-      g_free( _e );                                                 \
-    } while( 0 )
-
-    ADD_STR( "Hostname",                  priv->hostname );
-    ADD_STR( "StaticHostname",            priv->static_hostname );
-    ADD_STR( "PrettyHostname",            priv->pretty_hostname );
-    ADD_STR( "DefaultHostname",           priv->default_hostname );
-    ADD_STR( "HostnameSource",            priv->hostname_source );
-    ADD_STR( "IconName",                  priv->icon_name );
-    ADD_STR( "Chassis",                   priv->chassis );
-    ADD_STR( "Deployment",                priv->deployment );
-    ADD_STR( "Location",                  priv->location );
-    g_string_append(js, "\"Tags\":[");
-    for(gsize ti=0; priv->tags && priv->tags[ti]; ti++) { gchar *e=json_escape_string(priv->tags[ti]); if(ti) g_string_append_c(js, ','); g_string_append_printf(js, "\"%s\"", e); g_free(e); }
-    g_string_append(js, "],");
-    ADD_STR( "KernelName",                priv->kernel_name );
-    ADD_STR( "KernelRelease",             priv->kernel_release );
-    ADD_STR( "KernelVersion",             priv->kernel_version );
-    ADD_STR( "OperatingSystemPrettyName", priv->os_pretty_name );
-    ADD_STR( "OperatingSystemFancyName",  priv->os_fancy_name );
-    ADD_STR( "OperatingSystemCPEName",    priv->os_cpe_name );
-    ADD_STR( "HomeURL",                   priv->os_home_url );
-    ADD_STR( "OperatingSystemImageID",    priv->os_image_id );
-    ADD_STR( "OperatingSystemImageVersion", priv->os_image_version );
-    ADD_STR( "HardwareVendor",            priv->hw_vendor );
-    ADD_STR( "HardwareModel",             priv->hw_model );
-    ADD_STR( "HardwareSKU",               priv->hw_sku );
-    ADD_STR( "HardwareVersion",           priv->hw_version );
-    ADD_STR( "FirmwareVersion",           priv->firmware_version );
-    ADD_STR( "FirmwareVendor",             priv->firmware_vendor );
-    ADD_STR( "ChassisAssetTag",            priv->chassis_asset_tag );
-
-#undef ADD_STR
-
-    /* Numeric and byte-array properties finish the JSON object. */
-    g_string_append_printf(js, "\"OperatingSystemSupportEnd\":%" G_GUINT64_FORMAT ",", priv->os_support_end);
-    g_string_append(js, "\"MachineID\":[");
-    if(priv->machine_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->machine_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
-    g_string_append(js, "],\"BootID\":[");
-    if(priv->boot_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->boot_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
-    g_string_append(js, "],\"FileSystemID\":[");
-    if(priv->file_system_id) { gsize n=0; const guint8 *p=g_variant_get_fixed_array(priv->file_system_id,&n,1); for(gsize i=0;i<n;i++) { if(i) g_string_append_c(js,','); g_string_append_printf(js,"%u",p[i]); } }
-    g_string_append_printf(js, "],\"VSockCID\":%u,\"FirmwareDate\":%" G_GUINT64_FORMAT "}",
-                           priv->vsock_cid, priv->firmware_date_usec);
-
-    g_dbus_method_invocation_return_value( invocation,
+    g_dbus_mif (method == RCL_METHOD_DESCRIBE) {
+    ctx = g_new0 (AuthCtx, 1);
+    ctx->daemon = g_object_ref (daemon);
+    ctx->invocation = g_object_ref (invocation);
+    ctx->op = OP_DESCRIBE;
+    check_polkit_async (ctx, RCL_HOSTNAME_POLKIT_GET_DESCRIPTION, TRUE);
+    return;
+  }e( invocation,
       g_variant_new("(s)", js->str) );
     g_string_free( js, TRUE );
     return;
