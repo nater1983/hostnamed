@@ -402,7 +402,7 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
     }
   }
 
-  {
+  if (priv->file_system_id == NULL) {
     struct fsuuid2 fs_uuid = { 0 };
     guint8 bytes[16] = { 0 };
     int fd = open ("/var", O_RDONLY | O_CLOEXEC | O_DIRECTORY);
