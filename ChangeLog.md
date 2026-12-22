@@ -19,9 +19,8 @@ All notable changes to `hostnamed` are documented here, newest release first.
   and verified Slackware package staging, including `/usr/man` manual pages.
 - Corrected the Meson help text for the default D-Bus system configuration
   directory.
-- Updated the README source-tree overview and corrected manual-page
-  descriptions for D-Bus-backed status output and pretty-hostname
-  normalization.
+- Corrected manual-page descriptions for D-Bus-backed status output,
+  pretty-hostname normalization, and the FileSystemID property.
 
 ## [0.4.0] - 2026-11-15
 
