@@ -9,7 +9,8 @@ polkit.addRule(
          action.id == "org.freedesktop.hostname1.set-static-hostname" ||
          action.id == "org.freedesktop.hostname1.set-machine-info" ||
          action.id == "org.freedesktop.hostname1.get-product-uuid" ||
-         action.id == "org.freedesktop.hostname1.get-hardware-serial")
+         action.id == "org.freedesktop.hostname1.get-hardware-serial" ||
+         action.id == "org.freedesktop.hostname1.get-description")
         && subject.isInGroup("@PRIVILEGED_GROUP@")) {
       return polkit.Result.YES;
     }
