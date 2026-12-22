@@ -44,7 +44,9 @@ uuid_start = source.index("parse_uuid_bytes(")
 uuid_end = source.index("static void\ndo_get_product_uuid", uuid_start)
 uuid_fn = source[uuid_start:uuid_end]
 for fragment, message in [
-    ("strlen (str) != 36", "UUID must have canonical length"),
+    ("input_len != 36", "UUID must have canonical length"),
+    ("const gchar *original = str", "UUID validation must retain the original input pointer"),
+    ("original[i] == '-'", "UUID hyphen checks must use the original input"),
     ("i == 8 || i == 13 || i == 18 || i == 23", "UUID hyphens must be in canonical positions"),
     ("or_all != 0 && and_all != 0xff", "empty UUID placeholders must be rejected"),
 ]:
