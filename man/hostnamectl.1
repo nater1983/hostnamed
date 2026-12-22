@@ -29,9 +29,11 @@ requested operation; authorization failures are reported by the D-Bus call.
 .PP
 The
 .B status
-command currently reads the configuration files and system information
-to format its human-readable output. Changes made through D-Bus are handled
-by the daemon and reflected in its D-Bus properties.
+command reads hostname and machine-metadata properties from the system
+D-Bus service. It also reads the machine ID, boot ID, architecture, selected
+DMI/device-tree details, and kernel information locally to format its
+human-readable output. Configuration changes are persisted by the daemon
+and reflected in its exported D-Bus properties.
 .SH COMMANDS
 .TP
 .B status
