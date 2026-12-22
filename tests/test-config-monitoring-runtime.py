@@ -88,10 +88,12 @@ def introspect_xml(env):
 
 
 def set_property(env, name, value):
+    # dbus-send bypasses gdbus's client-side introspection validation, so the
+    # request reaches the daemon's Properties.Set handler.
     return subprocess.run(
-        ["gdbus", "call", "--system", "--dest", SERVICE,
-         "--object-path", OBJECT, "--method",
-         "org.freedesktop.DBus.Properties.Set", SERVICE, name, value],
+        ["dbus-send", "--system", "--print-reply", "--dest=" + SERVICE,
+         OBJECT, "org.freedesktop.DBus.Properties.Set",
+         "string:" + SERVICE, "string:" + name, "variant:string:" + value],
         env=env, capture_output=True, text=True, timeout=4, check=False,
     )
 
@@ -141,7 +143,7 @@ def main():
     if len(sys.argv) != 5:
         print("usage: test-config-monitoring-runtime.py HOSTNAMED HOSTNAME_FILE MACHINE_INFO_FILE OS_RELEASE_FILE", file=sys.stderr)
         return 2
-    for tool in ("dbus-daemon", "gdbus"):
+    for tool in ("dbus-daemon", "gdbus", "dbus-send"):
         if shutil.which(tool) is None:
             print("SKIP: missing " + tool)
             return 77
@@ -225,7 +227,7 @@ def main():
                            "initial DefaultHostname")
                 print("PASS: initial hostname, machine-info, and os-release properties")
 
-                readonly_write = set_property(env, "StaticHostname", "<'should-not-be-written.example.test'>")
+                readonly_write = set_property(env, "StaticHostname", "should-not-be-written.example.test")
                 if (readonly_write.returncode == 0 or
                         "GDBus.Error:org.freedesktop.DBus.Error.PropertyReadOnly:" not in readonly_write.stderr):
                     fail("D-Bus allowed writing read-only StaticHostname: " +
