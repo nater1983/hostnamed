@@ -95,7 +95,7 @@ static void rcl_daemon_class_init( RclDaemonClass *klass ) {}
 static void rcl_daemon_init( RclDaemon *self ) {}
 
 /* File parsing and atomic writes are implemented in rcl-config.c. */
-static gboolean rcl_hostname_is_valid( const gchar *name );
+gboolean rcl_hostname_is_valid( const gchar *name );
 
 /* --------------------------------------------------------------------------
    Input validation
