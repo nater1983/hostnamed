@@ -88,8 +88,8 @@ def introspect_xml(env):
 
 
 def set_property(env, name, value):
-    # dbus-send bypasses gdbus's client-side introspection validation, so the
-    # request reaches the daemon's Properties.Set handler.
+    # dbus-send bypasses gdbus client-side validation. The D-Bus server still
+    # enforces the introspected read-only access flag before calling set_property.
     return subprocess.run(
         ["dbus-send", "--system", "--print-reply", "--dest=" + SERVICE,
          OBJECT, "org.freedesktop.DBus.Properties.Set",
@@ -229,8 +229,9 @@ def main():
 
                 readonly_write = set_property(env, "StaticHostname", "should-not-be-written.example.test")
                 if (readonly_write.returncode == 0 or
-                        "GDBus.Error:org.freedesktop.DBus.Error.PropertyReadOnly:" not in readonly_write.stderr):
-                    fail("D-Bus allowed writing read-only StaticHostname: " +
+                        "Error org.freedesktop.DBus.Error.InvalidArgs:" not in readonly_write.stderr or
+                        "is not writable" not in readonly_write.stderr):
+                    fail("D-Bus did not reject the read-only StaticHostname write as expected: " +
                          readonly_write.stderr.strip())
                 if not property_equals(env, "StaticHostname", "runtime-before.example.test"):
                     fail("StaticHostname changed after rejected read-only property write")
