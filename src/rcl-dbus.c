@@ -1,5 +1,5 @@
 #include "rcl-dbus.h"
-#include "rcl-hostname.h"
+#include "rcl-hostname-private.h"
 
 static const gchar hostname1_introspection_xml[] =
   "<node>"
