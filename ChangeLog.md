@@ -25,8 +25,6 @@ All notable changes to `hostnamed` are documented here, newest release first.
 
 ## [0.4.0] - 2026-11-15
 
-## [0.4.0] - 2026-11-15
-
 ### Stable release
 - Released the validated 0.4.0 source at commit `61a93be`, after the
   0.4.rc release candidate.
