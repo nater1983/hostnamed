@@ -271,7 +271,7 @@ Unreadable, malformed, or placeholder UUID values are reported as
 .B org.freedesktop.DBus.Error.NotFound
 rather than as an empty byte array.
 .TP
-.B GetHardwareSerial(b interactive) \(-> s
+.B GetHardwareSerial() \(-> s
 Returns the first usable serial number from the DMI product, board, or chassis
 serial fields. Placeholder values are skipped. On systems without a usable
 DMI serial, the device-tree serial-number property is used when available.
