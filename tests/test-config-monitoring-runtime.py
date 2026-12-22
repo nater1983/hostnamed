@@ -89,13 +89,13 @@ def wait_signal(monitor, property_name, timeout=TIMEOUT):
     captured = ""
     while time.monotonic() < deadline:
         remaining = max(0, deadline - time.monotonic())
-        ready, _, _ = select.select([monitor.stdout], [], [], min(0.25, remaining))
+        ready, _, _ = select.select([monitor.stdout.fileno()], [], [], min(0.25, remaining))
         if not ready:
             if monitor.poll() is not None:
                 fail("gdbus monitor exited unexpectedly")
             continue
-        line = monitor.stdout.readline()
-        captured += line
+        chunk = os.read(monitor.stdout.fileno(), 4096).decode("utf-8", errors="replace")
+        captured += chunk
         if "PropertiesChanged" in captured and property_name in captured:
             return
     fail("no PropertiesChanged signal observed for " + property_name + "; monitor output: " + captured[-2000:])
