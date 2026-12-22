@@ -107,5 +107,10 @@ require("check_polkit_async(ctx,RCL_HOSTNAME_POLKIT_SET_MACHINE_INFO,interactive
 require('g_variant_get(parameters,"(@as)",&addv)' in source and
         'g_variant_get(parameters,"(@as@as)",&addv,&removev)' in source,
         "tag handlers must parse upstream argument signatures")
+require("RCL_HOSTNAME_POLKIT_GET_DESCRIPTION" in source and
+        "check_polkit_async (ctx, RCL_HOSTNAME_POLKIT_GET_DESCRIPTION, TRUE)" in source,
+        "Describe must be authorized through the get-description Polkit action")
+require("case OP_DESCRIBE:" in source and "do_describe (ctx->daemon, ctx->invocation)" in source,
+        "Describe must execute only after successful authorization")
 
 print("security source invariants: PASS")
