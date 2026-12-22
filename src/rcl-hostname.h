@@ -20,6 +20,8 @@
 
 #pragma once
 
+#include "rcl-dbus.h"
+
 #include <gio/gio.h>
 #include <glib.h>
 #include <glib-object.h>
@@ -157,24 +159,6 @@ void rcl_daemon_sync_config_properties ( RclHostnameDaemon *daemon );
                                            "org.freedesktop.hostname1.get-description"
 
 G_END_DECLS
-
-/* Resolved method identifiers passed from the D-Bus routing layer. */
-typedef enum {
-  RCL_METHOD_UNKNOWN = 0,
-  RCL_METHOD_SET_HOSTNAME, /* SetHostname */
-  RCL_METHOD_SET_STATIC_HOSTNAME, /* SetStaticHostname */
-  RCL_METHOD_SET_PRETTY_HOSTNAME, /* SetPrettyHostname */
-  RCL_METHOD_SET_ICON_NAME, /* SetIconName */
-  RCL_METHOD_SET_CHASSIS, /* SetChassis */
-  RCL_METHOD_SET_DEPLOYMENT, /* SetDeployment */
-  RCL_METHOD_SET_LOCATION, /* SetLocation */
-  RCL_METHOD_GET_HARDWARE_SERIAL, /* GetHardwareSerial */
-  RCL_METHOD_GET_PRODUCT_UUID, /* GetProductUUID */
-  RCL_METHOD_SET_TAGS, /* SetTags */
-  RCL_METHOD_ADD_AND_REMOVE_TAGS, /* AddAndRemoveTags */
-  RCL_METHOD_GET_MACHINE_INFO, /* GetMachineInfo */
-  RCL_METHOD_DESCRIBE, /* Describe */
-} RclHostnameMethod;
 
 /* Internal hostname operations invoked by the D-Bus adapter. */
 GVariant *rcl_hostname_get_property_value (const gchar *property_name,
