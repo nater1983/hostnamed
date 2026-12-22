@@ -128,8 +128,8 @@ GType              rcl_hostname_daemon_get_type ( void ) G_GNUC_CONST;
 /*
  * rcl_daemon_sync_dbus_properties:
  *
- * Performs a full property refresh, including DMI and device-tree hardware
- * discovery. Used during startup and after explicit daemon-side mutations.
+ * Performs a full property refresh. DMI and device-tree hardware discovery
+ * is performed once per daemon object lifetime, on the first full refresh.
  *
  * rcl_daemon_sync_config_properties:
  *
@@ -140,8 +140,8 @@ void rcl_daemon_sync_dbus_properties ( RclHostnameDaemon *daemon );
 void rcl_daemon_sync_config_properties ( RclHostnameDaemon *daemon );
 
 /*---------------------------------------------------------------------------
-  Polkit action IDs used when authorising Set* method calls.
-  Defined here so both the daemon implementation and any test harness can
+  Polkit action IDs used when authorising hostname1 method calls.
+  Defined here so the daemon implementation and regression checks can
   reference the same strings.
  ---------------------------------------------------------------------------*/
 
