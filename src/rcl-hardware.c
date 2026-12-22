@@ -322,7 +322,7 @@ rcl_hardware_snapshot_new (void)
 
   a = in_container ? g_strdup ("") : rcl_hardware_read_dmi (RCL_DMI_PRODUCT_NAME);
   b = in_container ? g_strdup ("") : rcl_hardware_read_dmi (RCL_DMI_BOARD_NAME);
-  dt = rcl_hardware_read_dt_string (RCL_DT_MODEL);
+  dt = in_container ? g_strdup ("") : rcl_hardware_read_dt_string (RCL_DT_MODEL);
   s->model = rcl_hardware_first_usable_dup (a, b, dt);
   g_free (a);
   g_free (b);
