@@ -1389,10 +1389,6 @@ rcl_hostname_dispatch_method( GDBusConnection       *connection,
     ctx->op = OP_DESCRIBE;
     check_polkit_async (ctx, RCL_HOSTNAME_POLKIT_GET_DESCRIPTION, TRUE);
     return;
-  }e( invocation,
-      g_variant_new("(s)", js->str) );
-    g_string_free( js, TRUE );
-    return;
   }
 
   g_dbus_method_invocation_return_error_literal( invocation,
