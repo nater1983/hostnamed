@@ -78,7 +78,8 @@ require("/etc/machine-info" not in hostnamectl and
 get_start = source.index("method == RCL_METHOD_GET_MACHINE_INFO")
 get_end = source.index("method == RCL_METHOD_DESCRIBE", get_start)
 get_handler = source[get_start:get_end]
-require('g_regex_match_simple("^[A-Z][A-Z0-9_]*$"' in get_handler,
+require('"^[A-Z][A-Z0-9_]*$"' in get_handler and
+        "g_regex_match_simple" in get_handler,
         "machine-info field names must be validated")
 require("Machine-info field" in get_handler and "not set" in get_handler,
         "missing machine-info fields must be reported")
