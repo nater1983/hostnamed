@@ -99,3 +99,11 @@ struct _RclHostnameDaemonPrivate
   gchar *hardware_chassis;
   guint64 firmware_date_usec;   /* µs since Unix epoch; G_MAXUINT64 = unknown */
 };
+
+/* Transient and persistent hostname operations, after Polkit authorization. */
+void rcl_hostname_do_set_hostname (RclHostnameDaemon *daemon,
+                                   const gchar *name,
+                                   GDBusMethodInvocation *invocation);
+void rcl_hostname_do_set_static_hostname (RclHostnameDaemon *daemon,
+                                          const gchar *name,
+                                          GDBusMethodInvocation *invocation);
