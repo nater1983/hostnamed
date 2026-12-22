@@ -152,6 +152,8 @@ void rcl_daemon_sync_config_properties ( RclHostnameDaemon *daemon );
                                            "org.freedesktop.hostname1.get-product-uuid"
 #define RCL_HOSTNAME_POLKIT_GET_HARDWARE_SERIAL \
                                            "org.freedesktop.hostname1.get-hardware-serial"
+#define RCL_HOSTNAME_POLKIT_GET_DESCRIPTION \
+                                           "org.freedesktop.hostname1.get-description"
 
 G_END_DECLS
 
