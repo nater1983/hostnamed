@@ -40,7 +40,7 @@ static_setter = operations_source[static_start:]
 require("sethostname (hostname, strlen (hostname))" in static_setter,
         "static hostname setter must pass the configured value unchanged")
 valid_start = source.rindex("rcl_hostname_is_valid( const gchar *name )")
-valid_end = source.index("/* --------------------------------------------------------------------------\n   JSON string escaping", valid_start)
+valid_end = source.index("/* --------------------------------------------------------------------------\n   PolKit authorisation", valid_start)
 validator = source[valid_start:valid_end]
 require("c == '.'" in validator and "name[i - 1] == '-'" in validator,
         "hostname validator must permit dotted FQDNs while validating labels")
