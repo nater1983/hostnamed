@@ -25,6 +25,24 @@
 
 #include <polkit/polkit.h>
 
+/*---------------------------------------------------------------------------
+  Polkit action IDs used when authorising hostname1 method calls.
+  Defined here so the daemon implementation and regression checks can
+  reference the same strings.
+ ---------------------------------------------------------------------------*/
+
+#define RCL_HOSTNAME_POLKIT_SET_HOSTNAME   "org.freedesktop.hostname1.set-hostname"
+#define RCL_HOSTNAME_POLKIT_SET_STATIC     "org.freedesktop.hostname1.set-static-hostname"
+#define RCL_HOSTNAME_POLKIT_SET_MACHINE_INFO \
+                                           "org.freedesktop.hostname1.set-machine-info"
+#define RCL_HOSTNAME_POLKIT_GET_PRODUCT_UUID \
+                                           "org.freedesktop.hostname1.get-product-uuid"
+#define RCL_HOSTNAME_POLKIT_GET_HARDWARE_SERIAL \
+                                           "org.freedesktop.hostname1.get-hardware-serial"
+#define RCL_HOSTNAME_POLKIT_GET_DESCRIPTION \
+                                           "org.freedesktop.hostname1.get-description"
+
+
 /*
  * Private state shared only by the hostname daemon implementation modules.
  * Keep this out of rcl-hostname.h: it is not part of the public daemon API.
