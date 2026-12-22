@@ -89,15 +89,15 @@ void       rcl_daemon_set_debug  ( RclDaemon *daemon, gboolean debug );
     SetChassis        (s name, b interactive)  – writes CHASSIS to /etc/machine-info
     SetDeployment     (s name, b interactive)  – writes DEPLOYMENT to /etc/machine-info
     SetLocation       (s name, b interactive)  – writes LOCATION to /etc/machine-info
-    SetTags           (as tags, b interactive)   – replaces machine tags
-    AddAndRemoveTags  (as add, as remove, b interactive) – updates machine tags
+    SetTags           (as tags)                 – replaces machine tags
+    AddAndRemoveTags  (as add, as remove)       – updates machine tags
     GetProductUUID    (b interactive) → ay      – returns DMI product UUID as byte array
-    GetHardwareSerial (b interactive) → s       – returns the first usable DMI serial (product, board, chassis)
+    GetHardwareSerial () → s                    – returns the first usable DMI serial (product, board, chassis)
     Describe          ()             → s        – returns JSON blob of all properties
 
-  The 'interactive' boolean follows the systemd convention: when TRUE the
-  caller is willing to wait for a polkit authentication dialog; when FALSE
-  the call should fail immediately if the caller is not already authorised.
+  The 'interactive' boolean is present only on methods whose upstream
+  hostname1 signatures define it. Methods without that argument request
+  interactive Polkit authorization by default.
  ---------------------------------------------------------------------------*/
 
 #define RCL_TYPE_HOSTNAME_DAEMON        (rcl_hostname_daemon_get_type())
