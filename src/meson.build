@@ -6,6 +6,7 @@ hostnamed_sources = files(
   'rcl-hostname-hardware.c',
   'rcl-hostname-tags.c',
   'rcl-hostname-machine-info.c',
+  'rcl-hostname-operations.c',
   'rcl-config.c',
   'rcl-hardware.c',
   'rcl-polkit.c',
