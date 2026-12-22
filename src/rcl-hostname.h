@@ -80,6 +80,7 @@ void       rcl_daemon_set_debug  ( RclDaemon *daemon, gboolean debug );
     HardwareModel     – from DMI or device-tree (may be empty)
     FirmwareVersion   – from DMI (may be empty)
     FirmwareDate      – from DMI (may be empty)
+    FileSystemID      – UUID of the filesystem backing /var (may be zero)
 
   Methods:
     SetHostname       (s name, b interactive)  – sets transient hostname
