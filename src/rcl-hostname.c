@@ -139,53 +139,6 @@ rcl_hostname_is_valid( const gchar *name )
 }
 
 /* --------------------------------------------------------------------------
-   Pretty-hostname sanitiser
-
-   Some desktop shells (observed: GNOME Control Center's "Device Name"
-   field) call SetPrettyHostname with the *same* dotted/FQDN-style string
-   they also pass to SetStaticHostname, rather than a short human label.
-   If the incoming pretty name contains a dot and matches that pattern,
-   keep only the first label (e.g. "dair.example.net" -> "dair").  A
-   pretty name the caller deliberately set with spaces/punctuation but no
-   dot is left untouched.
-   -------------------------------------------------------------------------- */
-static gchar *
-rcl_derive_pretty_hostname( const gchar *name )
-{
-  const gchar *dot;
-
-  if( !name || name[0] == '\0' )
-    return g_strdup( "" );
-
-  dot = strchr( name, '.' );
-  if( !dot )
-    return g_strdup( name );
-
-  /* Only treat it as an FQDN/static hostname (and keep the leading label)
-     when the whole string is a valid hostname.  A deliberate human label
-     such as "Bob's PC v2.0" is left untouched. */
-  if( !rcl_hostname_is_valid( name ) )
-    return g_strdup( name );
-
-  return g_strndup( name, (gsize)(dot - name) );
-}
-
-static gboolean
-rcl_machine_info_value_is_safe (const gchar *value)
-{
-  const guchar *p;
-
-  if (value == NULL)
-    return FALSE;
-
-  for (p = (const guchar *) value; *p; p++)
-    if (*p < 0x20 || *p == 0x7f)
-      return FALSE;
-
-  return g_utf8_validate (value, -1, NULL);
-}
-
-/* --------------------------------------------------------------------------
    JSON string escaping
 
    Used by the Describe method.  Not every field that ends up in the JSON
@@ -438,53 +391,6 @@ do_set_static_hostname (RclHostnameDaemon *daemon, const gchar *name,
   g_dbus_method_invocation_return_value (invocation, NULL);
 }
 
-static void
-do_set_machine_info( RclHostnameDaemon *daemon, const gchar *key,
-                     const gchar *raw_name, GDBusMethodInvocation *invocation )
-{
-  GError      *error     = NULL;
-  gchar       *sanitised = NULL;
-  const gchar *name      = raw_name;
-
-  /* GNOME's "Device Name" field sometimes sends the FQDN it also gave
-     SetStaticHostname; reduce it to the first label for PrettyHostname. */
-  if( g_strcmp0( key, "PRETTY_HOSTNAME" ) == 0 )
-  {
-    sanitised = rcl_derive_pretty_hostname( name );
-    name = sanitised;
-  }
-
-  if( !rcl_machine_info_value_is_safe( name ) )
-  {
-    g_dbus_method_invocation_return_dbus_error( invocation,
-      "org.freedesktop.DBus.Error.InvalidArgs",
-      "Invalid machine-info value: control characters are not allowed" );
-    g_free( sanitised );
-    return;
-  }
-
-  if( !write_machine_info_key( key, name, &error ) )
-  {
-    /* Keep the exported cache truthful if rename succeeded but directory
-     * durability confirmation failed. */
-    rcl_daemon_sync_dbus_properties( daemon );
-    g_dbus_method_invocation_return_dbus_error( invocation,
-      "org.freedesktop.DBus.Error.Failed",
-      error ? error->message : "Failed to write machine information" );
-    g_clear_error( &error );
-    g_free( sanitised );
-    return;
-  }
-
-  /* The file has been committed successfully. Refreshing the cache compares
-     old and new values and emits exactly one PropertiesChanged signal only
-     when the externally visible value actually changed. */
-  rcl_daemon_sync_dbus_properties( daemon );
-
-  g_free( sanitised );
-  g_dbus_method_invocation_return_value( invocation, NULL );
-}
-
 /* Execute the requested operation only after Polkit authorizes it. */
 
 static void
@@ -515,7 +421,7 @@ on_polkit_authorized (gpointer user_data)
       do_set_static_hostname( ctx->daemon, ctx->name, ctx->invocation );
       break;
     case OP_SET_MACHINE_INFO:
-      do_set_machine_info( ctx->daemon, ctx->key, ctx->name, ctx->invocation );
+      rcl_hostname_do_set_machine_info (ctx->daemon, ctx->key, ctx->name, ctx->invocation);
       break;
     case OP_SET_TAGS:
       rcl_hostname_do_set_tags( ctx->daemon, ctx->parameters, FALSE, ctx->invocation );
