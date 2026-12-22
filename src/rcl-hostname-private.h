@@ -35,6 +35,12 @@ gboolean rcl_hostname_is_valid (const gchar *name);
 void rcl_hostname_do_describe (RclHostnameDaemon *daemon,
                                GDBusMethodInvocation *invocation);
 
+/* Machine-info updates, called after Polkit authorization. */
+void rcl_hostname_do_set_machine_info (RclHostnameDaemon *daemon,
+                                       const gchar *key,
+                                       const gchar *name,
+                                       GDBusMethodInvocation *invocation);
+
 /* Machine tag updates, called after Polkit authorization. */
 void rcl_hostname_do_set_tags (RclHostnameDaemon *daemon,
                                GVariant *parameters,
