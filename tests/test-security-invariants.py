@@ -83,31 +83,29 @@ require('g_regex_match_simple("^[A-Z][A-Z0-9_]*$"' in get_handler,
 require("Machine-info field" in get_handler and "not set" in get_handler,
         "missing machine-info fields must be reported")
 
-# Every Polkit-protected method that may require authentication must
-# expose the same interactive retry contract in introspection and pass the
-# caller's flag through to the asynchronous authorization request.
+# Keep these methods on the upstream hostname1 signatures. They do not
+# expose an interactive argument; the daemon requests interactive Polkit
+# authorization by default for these operations.
 for method in ("GetHardwareSerial", "SetTags", "AddAndRemoveTags"):
     method_start = dbus_source.index(f"<method name='{method}'>")
     method_end = dbus_source.index("</method>", method_start)
     embedded_method = dbus_source[method_start:method_end]
-    require("arg name='interactive' type='b' direction='in'" in embedded_method,
-            f"{method} must expose an interactive argument in embedded introspection")
+    require("arg name='interactive'" not in embedded_method,
+            f"{method} must not expose a non-upstream interactive argument")
     xml_start = interface_xml.index(f'<method name="{method}">')
     xml_end = interface_xml.index("</method>", xml_start)
     xml_method = interface_xml[xml_start:xml_end]
-    require('name="interactive" type="b" direction="in"' in xml_method,
-            f"{method} must expose an interactive argument in shipped D-Bus XML")
+    require('name="interactive"' not in xml_method,
+            f"{method} must use the upstream D-Bus signature")
 
-require('check_polkit_async(ctx, RCL_HOSTNAME_POLKIT_GET_HARDWARE_SERIAL, interactive)' in source,
-        "GetHardwareSerial must pass its interactive flag to Polkit")
-require('check_polkit_async(ctx,RCL_HOSTNAME_POLKIT_SET_MACHINE_INFO,interactive)' in source,
-        "tag updates must pass their interactive flag to Polkit")
-require('g_variant_get(parameters, "(b)", &interactive)' in source,
-        "GetHardwareSerial must parse its interactive argument")
-require('g_variant_get_child(parameters, g_variant_n_children(parameters) - 1,' in source,
-        "tag methods must parse their trailing interactive argument")
-require('g_variant_get(parameters,"(@asb)",&addv,&interactive)' in source and
-        'g_variant_get(parameters,"(@as@asb)",&addv,&removev,&interactive)' in source,
-        "tag update handlers must parse the revised D-Bus argument signatures")
+require("gboolean interactive = TRUE;" in source,
+        "methods without an interactive argument must permit Polkit prompting")
+require("check_polkit_async(ctx, RCL_HOSTNAME_POLKIT_GET_HARDWARE_SERIAL, interactive)" in source,
+        "GetHardwareSerial must still use Polkit authorization")
+require("check_polkit_async(ctx,RCL_HOSTNAME_POLKIT_SET_MACHINE_INFO,interactive)" in source,
+        "tag updates must still use Polkit authorization")
+require('g_variant_get(parameters,"(@as)",&addv)' in source and
+        'g_variant_get(parameters,"(@as@as)",&addv,&removev)' in source,
+        "tag handlers must parse upstream argument signatures")
 
 print("security source invariants: PASS")
