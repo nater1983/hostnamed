@@ -32,7 +32,9 @@ gboolean
 rcl_hardware_is_container (void)
 {
   const gchar *container = g_getenv ("container");
-  return (container && *container && g_strcmp0 (container, "0") != 0) ||
+  return (container && *container &&
+          g_strcmp0 (container, "0") != 0 &&
+          g_strcmp0 (container, "none") != 0) ||
          g_file_test ("/.dockerenv", G_FILE_TEST_EXISTS) ||
          g_file_test ("/run/.containerenv", G_FILE_TEST_EXISTS) ||
          g_file_test ("/run/systemd/container", G_FILE_TEST_EXISTS);
@@ -108,8 +110,8 @@ gboolean
 rcl_hardware_chassis_is_known( const gchar *c )
 {
   static const gchar *const known[] =
-    { "desktop", "laptop", "convertible", "server", "tablet", "handset",
-      "watch", "embedded", NULL };
+    { "vm", "container", "desktop", "laptop", "convertible", "server",
+      "tablet", "handset", "watch", "embedded", NULL };
   guint i;
 
   for( i = 0; c && known[i]; i++ )
@@ -297,8 +299,11 @@ rcl_hardware_snapshot_new (void)
     s->chassis = g_strdup ("container");
   else {
     a = rcl_hardware_read_dmi (RCL_DMI_CHASSIS_TYPE);
-    s->chassis = g_strdup (rcl_hardware_chassis_type_to_string (
-      (guint) g_ascii_strtoull (a, NULL, 10)));
+    gchar *end = NULL;
+    guint64 chassis_type = g_ascii_strtoull (a, &end, 10);
+    if (end == a || *end != '\0' || chassis_type > G_MAXUINT)
+      chassis_type = 0;
+    s->chassis = g_strdup (rcl_hardware_chassis_type_to_string ((guint) chassis_type));
     g_free (a);
     if (!*s->chassis) {
       dt = rcl_hardware_read_dt_string (RCL_DT_CHASSIS_TYPE);
