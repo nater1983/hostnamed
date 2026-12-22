@@ -87,6 +87,15 @@ def introspect_xml(env):
     )
 
 
+def set_property(env, name, value):
+    return subprocess.run(
+        ["gdbus", "call", "--system", "--dest", SERVICE,
+         "--object-path", OBJECT, "--method",
+         "org.freedesktop.DBus.Properties.Set", SERVICE, name, value],
+        env=env, capture_output=True, text=True, timeout=4, check=False,
+    )
+
+
 def atomic_write(path, content):
     fd, temporary = tempfile.mkstemp(prefix=".hostnamed-test-", dir=str(path.parent))
     try:
@@ -215,6 +224,15 @@ def main():
                                                    "runtime-default-before.example.test"),
                            "initial DefaultHostname")
                 print("PASS: initial hostname, machine-info, and os-release properties")
+
+                readonly_write = set_property(env, "StaticHostname", "<'should-not-be-written.example.test'>")
+                if (readonly_write.returncode == 0 or
+                        "GDBus.Error:org.freedesktop.DBus.Error.PropertyReadOnly:" not in readonly_write.stderr):
+                    fail("D-Bus allowed writing read-only StaticHostname: " +
+                         readonly_write.stderr.strip())
+                if not property_equals(env, "StaticHostname", "runtime-before.example.test"):
+                    fail("StaticHostname changed after rejected read-only property write")
+                print("PASS: read-only hostname properties reject D-Bus writes without changing state")
 
                 introspection = introspect_xml(env)
                 if introspection.returncode != 0:
