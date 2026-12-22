@@ -1,6 +1,16 @@
 python = import('python').find_installation('python3', required : true)
 
 test(
+  'dbus-interface-contract',
+  python,
+  args : [
+    files('test-dbus-contract.py'),
+    join_paths(meson.project_source_root(), 'src', 'rcl-dbus.c'),
+    join_paths(meson.project_source_root(), 'data', 'org.freedesktop.hostname1.xml'),
+  ],
+)
+
+test(
   'security-source-invariants',
   python,
   args : [
