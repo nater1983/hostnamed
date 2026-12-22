@@ -35,12 +35,12 @@ require('if (refresh_hardware &&' in properties_source and 'rcl_hardware_snapsho
         "hardware discovery must be restricted to full refreshes")
 
 static_start = source.index("do_set_static_hostname (RclHostnameDaemon")
-static_end = source.index("static void\ndo_set_machine_info", static_start)
+static_end = source.index("/* Execute the requested operation only after Polkit authorizes it. */", static_start)
 static_setter = source[static_start:static_end]
 require("sethostname (hostname, strlen (hostname))" in static_setter,
         "static hostname setter must pass the configured value unchanged")
 valid_start = source.rindex("rcl_hostname_is_valid( const gchar *name )")
-valid_end = source.index("/* --------------------------------------------------------------------------\n   Pretty-hostname sanitiser", valid_start)
+valid_end = source.index("/* --------------------------------------------------------------------------\n   JSON string escaping", valid_start)
 validator = source[valid_start:valid_end]
 require("c == '.'" in validator and "name[i - 1] == '-'" in validator,
         "hostname validator must permit dotted FQDNs while validating labels")
