@@ -313,7 +313,9 @@ error.
 .B Describe() \(-> s
 Returns a single JSON object containing the current value of every
 property listed above, for clients that prefer one bulk read over
-individual property gets. The bundled
+individual property gets. Requires the
+.B org.freedesktop.hostname1.get-description
+PolKit action. The bundled
 .BR hostnamectl (1)
 client uses D-Bus setter methods for changes; its status output currently reads
 the underlying files directly.
@@ -356,7 +358,8 @@ group (default
 see the
 .B privileged-group
 Meson option) access to the hostname-setting and machine-info actions.
-Hardware UUID and serial reads have their own policy actions. Group
+Hardware UUID, serial, and system-description reads have their own
+policy actions. Group
 membership changes generally take effect after the user's next login
 session.
 .PP
