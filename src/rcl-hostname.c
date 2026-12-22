@@ -20,33 +20,16 @@
 
 #include "config.h"
 
-#define _GNU_SOURCE   /* for timegm(3) */
-#include <errno.h>
 #include <limits.h>
-#include <fcntl.h>
-#include <linux/fs.h>
-#include <linux/vm_sockets.h>
-#include <sys/ioctl.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/file.h>
-#include <sys/utsname.h>
-#include <time.h>
-#include <unistd.h>
 
 #include <gio/gio.h>
 #include <glib.h>
-#include <glib/gstdio.h>
 #include <glib-object.h>
-#include <glib/gi18n-lib.h>
-#include <polkit/polkit.h>
 
 #include "rcl-hostname.h"
 #include "rcl-hostname-private.h"
-#include "rcl-hardware.h"
 #include "rcl-polkit.h"
-#include "rcl-dbus.h"
 #include "rcl-config.h"
 
 #ifndef IOCTL_VM_SOCKETS_GET_LOCAL_CID
@@ -73,17 +56,7 @@ struct fsuuid2 {
 #endif
 
 /* --------------------------------------------------------------------------
-   The org.freedesktop.hostname1 introspection XML.
-
-   Generated once at startup by g_dbus_node_info_new_for_xml() and kept for
-   the lifetime of the process.  All method/property names here must match
-   the handler and getter/setter functions below.
-   -------------------------------------------------------------------------- */
-/* --------------------------------------------------------------------------
-   Private data
-   -------------------------------------------------------------------------- */
-/* --------------------------------------------------------------------------
-   GObject boilerplate
+   GObject type definitions
    -------------------------------------------------------------------------- */
 G_DEFINE_TYPE_WITH_PRIVATE( RclHostnameDaemon, rcl_hostname_daemon, RCL_TYPE_DAEMON )
 
@@ -94,12 +67,9 @@ G_DEFINE_TYPE( RclDaemon, rcl_daemon, G_TYPE_OBJECT )
 static void rcl_daemon_class_init( RclDaemonClass *klass ) {}
 static void rcl_daemon_init( RclDaemon *self ) {}
 
-/* File parsing and atomic writes are implemented in rcl-config.c. */
+/* Hostname validation is shared with the operation and property modules. */
 gboolean rcl_hostname_is_valid( const gchar *name );
 
-/* --------------------------------------------------------------------------
-   Input validation
-   -------------------------------------------------------------------------- */
 
 gboolean
 rcl_hostname_is_valid( const gchar *name )
@@ -137,20 +107,6 @@ rcl_hostname_is_valid( const gchar *name )
 
   return label_len > 0 && name[len - 1] != '-';
 }
-
-/* --------------------------------------------------------------------------
-   JSON string escaping
-
-   Used by the Describe method.  Not every field that ends up in the JSON
-   blob is sanitised at its source: /etc/os-release fields, DMI strings
-   (HardwareVendor/Model, FirmwareVersion) and the static hostname can all
-   contain double-quotes, backslashes or control characters.  Embedding them
-   raw with %s produces malformed JSON (and is an injection surface for
-   firmware-controlled DMI strings), so every string value is escaped here
-   per RFC 8259.  Returns a newly-allocated string (never NULL).  UTF-8
-   multibyte sequences (bytes >= 0x80) are passed through unchanged, which
-   is valid inside a JSON string.
-   -------------------------------------------------------------------------- */
 
 /* --------------------------------------------------------------------------
    PolKit authorisation (asynchronous)
