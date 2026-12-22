@@ -227,10 +227,14 @@ Writes
 as
 .B PRETTY_HOSTNAME
 in
-.IR /etc/machine-info ,
-after stripping any trailing dotted domain suffix (see
-.B PrettyHostname
-above). Requires the
+.IR /etc/machine-info .
+If the complete value is a valid RFC 1123 hostname containing a dot, the
+daemon stores only its first label (for example,
+.B web01.example.net
+becomes
+.BR web01 ).
+Free-form display names that are not valid hostnames are preserved,
+even when they contain dots. Requires the
 .B org.freedesktop.hostname1.set-machine-info
 PolKit action.
 .TP
