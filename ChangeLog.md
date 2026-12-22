@@ -2,9 +2,9 @@
 
 All notable changes to `hostnamed` are documented here, newest release first.
 
-## [Unreleased] - 0.4.1 development
+## [0.4.1] - 2026-12-22
 
-### Compatibility, refactoring, and packaging
+### Compatibility, refactoring, testing, and packaging
 - Completed the hostname daemon source split into focused internal modules for
   D-Bus properties, hardware identity methods, JSON description, machine tags,
   machine-info updates, and static/transient hostname operations. Kept
@@ -21,6 +21,7 @@ All notable changes to `hostnamed` are documented here, newest release first.
   directory.
 - Corrected manual-page descriptions for D-Bus-backed status output,
   pretty-hostname normalization, and the FileSystemID property.
+- Completed the expanded regression test phase; the project test suite passed.
 
 ## [0.4.0] - 2026-11-15
 
