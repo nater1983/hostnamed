@@ -10,6 +10,7 @@ tags_source = (Path(sys.argv[1]).parent / "rcl-hostname-tags.c").read_text(encod
 machine_info_source = (Path(sys.argv[1]).parent / "rcl-hostname-machine-info.c").read_text(encoding="utf-8")
 hostnamectl = Path(sys.argv[2]).read_text(encoding="utf-8")
 interface_xml = Path(sys.argv[3]).read_text(encoding="utf-8")
+operations_source = Path(sys.argv[4]).read_text(encoding="utf-8")
 
 
 def require(condition, message):
@@ -62,10 +63,9 @@ require("Preserve comments, malformed lines, and unrelated entries" in writer,
 
 # Static hostname changes must not write PRETTY_HOSTNAME. The CLI must use
 # hostname1 D-Bus calls, leaving privileged file writes to the daemon.
-static_start = source.index("do_set_static_hostname (")
-static_end = source.index("/* Execute the requested operation only after Polkit authorizes it. */", static_start)
-static_fn = source[static_start:static_end]
-require("write_machine_info_key" not in static_fn and "PRETTY_HOSTNAME" not in static_fn,
+static_start = operations_source.index("rcl_hostname_do_set_static_hostname (")
+static_fn = operations_source[static_start:]
+require("write_machine_info_key" not in operations_source and "PRETTY_HOSTNAME" not in static_fn,
         "static hostname changes must not overwrite PRETTY_HOSTNAME")
 for method in ("SetStaticHostname", "SetHostname", "SetPrettyHostname",
                "SetIconName", "SetChassis", "SetDeployment", "SetLocation"):
