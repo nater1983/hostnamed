@@ -80,6 +80,21 @@ require('property name="FileSystemID" type="ay"' in
 require("g_strcmp0 (s->sku, s->model) == 0" in hardware_source and
         "g_strcmp0 (s->version, s->sku) == 0" in hardware_source,
         "duplicate SKU/version values must be suppressed")
+require("parse_id128_string" in source,
+        "machine-id and boot-id must be parsed as strict 128-bit identifiers")
+require("IOCTL_VM_SOCKETS_GET_LOCAL_CID" in source and '"/dev/vsock"' in source,
+        "VSockCID must be queried through the vsock ioctl, not the device-node dev number")
+dbus_introspection = (root / "src/rcl-dbus.c").read_text(encoding="utf-8")
+for prop in ("DefaultHostname", "OperatingSystemPrettyName",
+             "OperatingSystemFancyName", "OperatingSystemCPEName",
+             "OperatingSystemSupportEnd", "HomeURL",
+             "OperatingSystemImageID", "OperatingSystemImageVersion"):
+    require(f"name='{prop}'" in dbus_introspection and
+            'EmitsChangedSignal' in dbus_introspection[
+                dbus_introspection.index(f"name='{prop}'"):
+                dbus_introspection.index("</property>",
+                    dbus_introspection.index(f"name='{prop}'"))],
+            f"{prop} must declare its live property-change behavior")
 
 # hostnamectl is installed by both supported packaging paths and uses D-Bus
 # instead of writing /etc/machine-info itself.
