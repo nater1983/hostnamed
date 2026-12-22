@@ -665,31 +665,56 @@ auth_ctx_free( AuthCtx *ctx )
 
 /* ---- operation handlers: run only after a successful authorisation ---- */
 
+/* An empty SetHostname request restores the configured static hostname,
+ * falling back to os-release DEFAULT_HOSTNAME and then localhost. */
+static gchar *
+rcl_hostname_get_static_or_default (void)
+{
+  gchar *fallback = read_first_line (RCL_HOSTNAME_FILE);
+
+  if (fallback && rcl_hostname_is_valid (fallback))
+    return fallback;
+
+  g_free (fallback);
+  fallback = read_key_value_file (RCL_OS_RELEASE_FILE, "DEFAULT_HOSTNAME");
+  if (!fallback || !rcl_hostname_is_valid (fallback)) {
+    g_free (fallback);
+    fallback = g_strdup ("localhost");
+  }
+  return fallback;
+}
+
 static void
 do_set_hostname( RclHostnameDaemon *daemon, const gchar *name,
                  GDBusMethodInvocation *invocation )
 {
-  if( name && name[0] != '\0' && !rcl_hostname_is_valid( name ) )
-  {
-    g_dbus_method_invocation_return_dbus_error( invocation,
-      "org.freedesktop.DBus.Error.InvalidArgs", "Invalid hostname" );
+  gchar *fallback = NULL;
+  const gchar *target = name;
+
+  if (!target || target[0] == '\0') {
+    fallback = rcl_hostname_get_static_or_default ();
+    target = fallback;
+  }
+
+  if (!rcl_hostname_is_valid (target)) {
+    g_free (fallback);
+    g_dbus_method_invocation_return_dbus_error (invocation,
+      "org.freedesktop.DBus.Error.InvalidArgs", "Invalid hostname");
     return;
   }
 
-  /* An empty transient hostname explicitly clears the kernel hostname. */
-  if( sethostname( name ? name : "", name ? strlen(name) : 0 ) != 0 )
-  {
-    {
-      gchar *message = g_strdup_printf ("sethostname failed: %s", g_strerror (errno));
-      g_dbus_method_invocation_return_dbus_error (invocation,
-        "org.freedesktop.DBus.Error.Failed", message);
-      g_free (message);
-    }
+  if (sethostname (target, strlen (target)) != 0) {
+    gchar *message = g_strdup_printf ("sethostname failed: %s", g_strerror (errno));
+    g_dbus_method_invocation_return_dbus_error (invocation,
+      "org.freedesktop.DBus.Error.Failed", message);
+    g_free (message);
+    g_free (fallback);
     return;
   }
 
-  rcl_daemon_sync_dbus_properties( daemon );
-  g_dbus_method_invocation_return_value( invocation, NULL );
+  g_free (fallback);
+  rcl_daemon_sync_dbus_properties (daemon);
+  g_dbus_method_invocation_return_value (invocation, NULL);
 }
 
 static void
@@ -810,6 +835,21 @@ do_set_static_hostname (RclHostnameDaemon *daemon, const gchar *name,
       }
       return;
     }
+
+    /* Removing the static hostname resets the kernel hostname to the
+     * distribution default, matching hostname1's fallback semantics. */
+    gchar *fallback = rcl_hostname_get_static_or_default ();
+    if (sethostname (fallback, strlen (fallback)) != 0) {
+      gchar *message = g_strdup_printf ("sethostname(%s) failed: %s",
+                                        fallback, g_strerror (errno));
+      g_free (fallback);
+      rcl_daemon_sync_dbus_properties (daemon);
+      g_dbus_method_invocation_return_dbus_error (invocation,
+        "org.freedesktop.DBus.Error.Failed", message);
+      g_free (message);
+      return;
+    }
+    g_free (fallback);
   }
 
   rcl_daemon_sync_dbus_properties (daemon);
