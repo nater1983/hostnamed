@@ -82,7 +82,7 @@ require("rcl_derive_pretty_hostname" in machine_info_source and
         "rcl_machine_info_value_is_safe" in machine_info_source,
         "machine-info module must retain pretty-hostname and value validation")
 require("write_machine_info_key( key, name, &error )" in machine_info_source and
-        "rcl_daemon_sync_dbus_properties (daemon)" in machine_info_source,
+        "rcl_daemon_sync_dbus_properties( daemon )" in machine_info_source,
         "machine-info operation must persist and refresh exported properties")
 require("rcl_hostname_do_set_machine_info (ctx->daemon" in source,
         "authorized machine-info requests must dispatch to the dedicated module")
