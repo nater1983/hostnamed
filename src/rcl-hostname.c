@@ -25,6 +25,7 @@
 #include <limits.h>
 #include <fcntl.h>
 #include <linux/fs.h>
+#include <linux/vm_sockets.h>
 #include <sys/ioctl.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -46,6 +47,19 @@
 #include "rcl-polkit.h"
 #include "rcl-dbus.h"
 #include "rcl-config.h"
+
+#ifndef IOCTL_VM_SOCKETS_GET_LOCAL_CID
+#define IOCTL_VM_SOCKETS_GET_LOCAL_CID _IO(7, 0xb9)
+#endif
+#ifndef VMADDR_CID_LOCAL
+#define VMADDR_CID_LOCAL 1
+#endif
+#ifndef VMADDR_CID_HOST
+#define VMADDR_CID_HOST 2
+#endif
+#ifndef VMADDR_CID_ANY
+#define VMADDR_CID_ANY 0xffffffffU
+#endif
 
 #ifndef FS_IOC_GETFSUUID
 /* FS_IOC_GETFSUUID was added in Linux 6.9. Keep the UAPI layout local so
@@ -130,6 +144,44 @@ static void rcl_daemon_init( RclDaemon *self ) {}
 
 /* File parsing and atomic writes are implemented in rcl-config.c. */
 static gboolean rcl_hostname_is_valid( const gchar *name );
+
+/* Parse fixed-width machine-id and boot-id encodings. Invalid or unavailable
+ * IDs remain all-zero rather than becoming partially decoded. */
+static gboolean
+parse_id128_string (const gchar *text, gboolean hyphenated, guint8 out[16])
+{
+  gsize expected = hyphenated ? 36 : 32;
+  gsize n = 0;
+  gint high = -1;
+
+  if (text == NULL || strlen (text) != expected)
+    return FALSE;
+
+  for (gsize i = 0; i < expected; i++) {
+    gboolean is_hyphen = hyphenated &&
+                         (i == 8 || i == 13 || i == 18 || i == 23);
+    if (is_hyphen) {
+      if (text[i] != '-')
+        return FALSE;
+      continue;
+    }
+    if (text[i] == '-')
+      return FALSE;
+
+    gint digit = g_ascii_xdigit_value (text[i]);
+    if (digit < 0)
+      return FALSE;
+    if (high < 0)
+      high = digit;
+    else {
+      if (n >= 16)
+        return FALSE;
+      out[n++] = (guint8) ((high << 4) | digit);
+      high = -1;
+    }
+  }
+  return n == 16 && high < 0;
+}
 
 /* --------------------------------------------------------------------------
    Property refresh
@@ -335,15 +387,8 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
     const gchar *names[]={"MachineID","BootID"};
     for(guint bi=0;bi<2;bi++) {
       gchar *id=read_first_line(paths[bi]);
-      guchar bytes[16]={0}; guint k=0;
-      if(id) for(const gchar *p=id;*p && k<16;) {
-        if(*p=='-') {p++;continue;}
-        gint hi=g_ascii_xdigit_value(*p++);
-        if(hi<0 || !*p) break;
-        gint lo=g_ascii_xdigit_value(*p++);
-        if(lo<0) break;
-        bytes[k++]=(guchar)((hi<<4)|lo);
-      }
+      guchar bytes[16]={0};
+      (void) parse_id128_string (id, bi == 1, bytes);
       GVariant *nv=g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE,bytes,16,sizeof(guchar));
       if(!*slots[bi] || !g_variant_equal(*slots[bi],nv)) {
         g_clear_pointer(slots[bi],g_variant_unref);
@@ -383,11 +428,25 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
   }
 
   {
-    guint32 cid=G_MAXUINT32;
-    gchar *cidstr=read_first_line("/sys/class/misc/vsock/dev");
-    if(cidstr) { gchar *end=NULL; guint64 v=g_ascii_strtoull(cidstr,&end,10); if(end && *end=='\0' && v<=G_MAXUINT32) cid=(guint32)v; }
-    g_free(cidstr);
-    if(priv->vsock_cid!=cid) { priv->vsock_cid=cid; g_variant_builder_add(&changed_props,"{sv}","VSockCID",g_variant_new_uint32(cid)); any_changed=TRUE; }
+    guint32 cid = G_MAXUINT32;
+    int fd = open ("/dev/vsock", O_RDONLY | O_CLOEXEC);
+
+    if (fd >= 0) {
+      guint32 local_cid = VMADDR_CID_ANY;
+      if (ioctl (fd, IOCTL_VM_SOCKETS_GET_LOCAL_CID, &local_cid) == 0 &&
+          local_cid != VMADDR_CID_LOCAL &&
+          local_cid != VMADDR_CID_HOST &&
+          local_cid != VMADDR_CID_ANY)
+        cid = local_cid;
+      close (fd);
+    }
+
+    if (priv->vsock_cid != cid) {
+      priv->vsock_cid = cid;
+      g_variant_builder_add (&changed_props, "{sv}", "VSockCID",
+                             g_variant_new_uint32 (cid));
+      any_changed = TRUE;
+    }
   }
 
 #undef UPDATE_STR_PROP
