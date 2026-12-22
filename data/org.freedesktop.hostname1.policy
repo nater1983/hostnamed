@@ -49,6 +49,16 @@
     </defaults>
   </action>
 
+  <action id="org.freedesktop.hostname1.get-description">
+    <description>Get the system description</description>
+    <message>Authentication is required to get the system description.</message>
+    <defaults>
+      <allow_any>auth_admin_keep</allow_any>
+      <allow_inactive>auth_admin_keep</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
   <action id="org.freedesktop.hostname1.get-hardware-serial">
     <description>Get the hardware serial number</description>
     <message>Authentication is required to read the hardware serial number.</message>
