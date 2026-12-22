@@ -118,7 +118,6 @@ if dbus_daemon.found() and gdbus.found()
     timeout : 120,
     suite : 'integration',
   )
-endif
 
   # This test edits the configured files and restores their original contents.
   # It is opt-in and the script independently rejects paths outside /tmp.
@@ -137,3 +136,4 @@ endif
       suite : 'integration',
     )
   endif
+endif
