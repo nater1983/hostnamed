@@ -22,6 +22,7 @@
 
 #include <gio/gio.h>
 #include <glib.h>
+#include <string.h>
 
 #include "rcl-hostname-private.h"
 #include "rcl-config.h"
@@ -73,8 +74,8 @@ rcl_machine_info_value_is_safe (const gchar *value)
   return g_utf8_validate (value, -1, NULL);
 }
 
-static void
-do_set_machine_info( RclHostnameDaemon *daemon, const gchar *key,
+void
+rcl_hostname_do_set_machine_info( RclHostnameDaemon *daemon, const gchar *key,
                      const gchar *raw_name, GDBusMethodInvocation *invocation )
 {
   GError      *error     = NULL;
