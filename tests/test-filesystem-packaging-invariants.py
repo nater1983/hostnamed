@@ -95,11 +95,11 @@ for prop in ("DefaultHostname", "OperatingSystemPrettyName",
              "OperatingSystemSupportEnd", "HomeURL",
              "OperatingSystemImageID", "OperatingSystemImageVersion"):
     require(f"name='{prop}'" in dbus_introspection and
-            'EmitsChangedSignal' in dbus_introspection[
+            "value='true'" in dbus_introspection[
                 dbus_introspection.index(f"name='{prop}'"):
                 dbus_introspection.index("</property>",
                     dbus_introspection.index(f"name='{prop}'"))],
-            f"{prop} must declare its live property-change behavior")
+            f"{prop} must advertise live PropertiesChanged notifications")
 
 # hostnamectl is installed by both supported packaging paths and uses D-Bus
 # instead of writing /etc/machine-info itself.
