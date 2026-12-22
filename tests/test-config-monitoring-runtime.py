@@ -233,13 +233,20 @@ def main():
                 if interface is None or source_interface is None:
                     fail("hostname1 interface missing from runtime or canonical introspection")
 
+                def annotations(node):
+                    return sorted(
+                        (item.get("name"), item.get("value"))
+                        for item in node.findall("./annotation")
+                    )
+
                 def method_signatures(node):
                     signatures = {}
                     for method in node.findall("./method"):
-                        signatures[method.get("name")] = [
-                            (arg.get("type"), arg.get("direction", "in"))
-                            for arg in method.findall("./arg")
-                        ]
+                        signatures[method.get("name")] = (
+                            tuple((arg.get("type"), arg.get("direction", "in"))
+                                  for arg in method.findall("./arg")),
+                            tuple(annotations(method)),
+                        )
                     return signatures
 
                 runtime_methods = method_signatures(interface)
@@ -250,7 +257,9 @@ def main():
 
                 def property_signatures(node):
                     return {
-                        prop.get("name"): (prop.get("type"), prop.get("access"))
+                        prop.get("name"): (
+                            prop.get("type"), prop.get("access"), tuple(annotations(prop))
+                        )
                         for prop in node.findall("./property")
                     }
 
@@ -259,7 +268,22 @@ def main():
                 if runtime_properties != source_properties:
                     fail("runtime/canonical property introspection differs; runtime=" +
                          repr(runtime_properties) + " canonical=" + repr(source_properties))
-                print("PASS: runtime D-Bus methods and properties match canonical interface XML")
+
+                def signal_signatures(node):
+                    return {
+                        signal.get("name"): tuple(
+                            (arg.get("type"), arg.get("direction", "out"))
+                            for arg in signal.findall("./arg")
+                        )
+                        for signal in node.findall("./signal")
+                    }
+
+                runtime_signals = signal_signatures(interface)
+                source_signals = signal_signatures(source_interface)
+                if runtime_signals != source_signals:
+                    fail("runtime/canonical signal introspection differs; runtime=" +
+                         repr(runtime_signals) + " canonical=" + repr(source_signals))
+                print("PASS: runtime D-Bus methods, properties, annotations, and signals match canonical interface XML")
 
                 method_node = interface.find("./method[@name='GetMachineInfo']") if interface is not None else None
                 args = method_node.findall("./arg") if method_node is not None else []
