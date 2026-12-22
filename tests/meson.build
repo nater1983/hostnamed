@@ -119,3 +119,21 @@ if dbus_daemon.found() and gdbus.found()
     suite : 'integration',
   )
 endif
+
+  # This test edits the configured files and restores their original contents.
+  # It is opt-in and the script independently rejects paths outside /tmp.
+  if get_option('runtime_config_tests')
+    test(
+      'configuration-monitoring-runtime-private-bus',
+      python,
+      args : [
+        files('test-config-monitoring-runtime.py'),
+        hostnamed_exe,
+        get_option('hostname_conf'),
+        get_option('machine_conf'),
+        get_option('os_conf'),
+      ],
+      timeout : 90,
+      suite : 'integration',
+    )
+  endif
