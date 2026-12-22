@@ -122,7 +122,7 @@ endif
 
   # This test edits the configured files and restores their original contents.
   # It is opt-in and the script independently rejects paths outside /tmp.
-  if get_option('runtime_config_tests')
+  if get_option('runtime_config_tests') and dbus_daemon.found() and gdbus.found()
     test(
       'configuration-monitoring-runtime-private-bus',
       python,
