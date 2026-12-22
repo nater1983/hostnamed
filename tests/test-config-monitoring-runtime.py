@@ -180,11 +180,6 @@ def main():
                 )
                 wait_until(lambda: socket.exists() and bus.poll() is None,
                            "private D-Bus socket")
-                monitor = subprocess.Popen(
-                    ["gdbus", "monitor", "--system", "--dest", SERVICE],
-                    env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, bufsize=1,
-                )
                 daemon = subprocess.Popen(
                     [str(executable), "--verbose"], env=env,
                     stdout=log, stderr=subprocess.STDOUT,
@@ -203,6 +198,13 @@ def main():
                                                    "runtime-default-before.example.test"),
                            "initial DefaultHostname")
                 print("PASS: initial hostname, machine-info, and os-release properties")
+
+                monitor = subprocess.Popen(
+                    ["gdbus", "monitor", "--system", "--dest", SERVICE],
+                    env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, bufsize=1,
+                )
+                time.sleep(0.3)
 
                 atomic_write(hostname_path, b"runtime-after.example.test\n")
                 wait_until(lambda: property_equals(env, "StaticHostname",
