@@ -126,6 +126,8 @@ struct _RclHostnameDaemonPrivate
   GVariant *boot_id;
   GVariant *file_system_id;
   guint32 vsock_cid;
+  gboolean vsock_cid_initialized;
+  gboolean hardware_initialized;
   gchar *hardware_chassis;
   guint64 firmware_date_usec;   /* µs since Unix epoch; G_MAXUINT64 = unknown */
 };
@@ -266,7 +268,7 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
   }
 
   /* Only explicit full refreshes perform hardware discovery. */
-  if (refresh_hardware) {
+  if (refresh_hardware && !priv->hardware_initialized) {
     RclHardwareSnapshot *hw = rcl_hardware_snapshot_new ();
     g_free (priv->hardware_chassis);
     priv->hardware_chassis = g_strdup (hw->chassis);
@@ -283,6 +285,7 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
       any_changed = TRUE;
     }
     rcl_hardware_snapshot_free (hw);
+    priv->hardware_initialized = TRUE;
   }
 
   /* Machine-info overrides cached hardware chassis. */
@@ -390,7 +393,7 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
       guchar bytes[16]={0};
       (void) parse_id128_string (id, bi == 1, bytes);
       GVariant *nv=g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE,bytes,16,sizeof(guchar));
-      if(!*slots[bi] || !g_variant_equal(*slots[bi],nv)) {
+      if(!*slots[bi]) {
         g_clear_pointer(slots[bi],g_variant_unref);
         *slots[bi]=g_variant_ref_sink(nv);
         g_variant_builder_add(&changed_props,"{sv}",names[bi],*slots[bi]);
@@ -421,7 +424,7 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
     any_changed = TRUE;
   }
 
-  {
+  if (!priv->vsock_cid_initialized) {
     guint32 cid = G_MAXUINT32;
     int fd = open ("/dev/vsock", O_RDONLY | O_CLOEXEC);
 
@@ -435,12 +438,11 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
       close (fd);
     }
 
-    if (priv->vsock_cid != cid) {
-      priv->vsock_cid = cid;
-      g_variant_builder_add (&changed_props, "{sv}", "VSockCID",
-                             g_variant_new_uint32 (cid));
-      any_changed = TRUE;
-    }
+    priv->vsock_cid = cid;
+    priv->vsock_cid_initialized = TRUE;
+    g_variant_builder_add (&changed_props, "{sv}", "VSockCID",
+                           g_variant_new_uint32 (cid));
+    any_changed = TRUE;
   }
 
 #undef UPDATE_STR_PROP
@@ -994,7 +996,7 @@ do_get_hardware_serial( GDBusMethodInvocation *invocation )
 
   /* No usable DMI serial (e.g. ARM boards such as the Raspberry Pi): use the
      device-tree serial-number property. */
-  if( serial[0] == '\0' )
+  if( serial[0] == '\0' && !rcl_hardware_is_container () )
   {
     gchar *dt_s = rcl_hardware_read_dt_string( RCL_DT_SERIAL );
     g_free( serial );
