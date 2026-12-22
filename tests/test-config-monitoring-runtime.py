@@ -30,7 +30,7 @@ def require_safe_paths(paths):
         if not path.is_absolute() or path.is_symlink() or not path.is_file():
             fail("refusing to modify non-regular, missing, symlink, or relative config path: " + raw)
         real = path.resolve(strict=True)
-        if not real.is_relative_to(pathlib.Path("/tmp")):
+        if os.path.commonpath((str(real), "/tmp")) != "/tmp":
             fail("refusing to modify config path outside /tmp: " + str(real))
         resolved.append(real)
     parents = {p.parent for p in resolved}
