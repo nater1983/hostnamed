@@ -28,6 +28,9 @@
  * Private state shared only by the hostname daemon implementation modules.
  * Keep this out of rcl-hostname.h: it is not part of the public daemon API.
  */
+/* Internal hostname validation shared with the property refresh module. */
+gboolean rcl_hostname_is_valid (const gchar *name);
+
 struct _RclHostnameDaemonPrivate
 {
   GDBusConnection  *connection;
