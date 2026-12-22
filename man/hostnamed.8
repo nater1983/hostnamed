@@ -194,6 +194,16 @@ to
 .BR UINT64_MAX .
 .SS Methods
 .TP
+.B FileSystemID (ay)
+The 16-byte UUID of the filesystem backing
+.I /var
+as reported by the Linux
+.B FS_IOC_GETFSUUID
+ioctl. Kernels older than 6.9, unsupported filesystems, or unavailable
+.I /var
+mounts are represented by a 16-byte zero value.
+
+.TP
 .B SetHostname(s name, b interactive)
 Sets the transient hostname via
 .BR sethostname (2).
