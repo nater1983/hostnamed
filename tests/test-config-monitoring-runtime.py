@@ -79,6 +79,14 @@ def call_method(env, method, *arguments):
     )
 
 
+def introspect_xml(env):
+    return subprocess.run(
+        ["gdbus", "introspect", "--system", "--dest", SERVICE,
+         "--object-path", OBJECT, "--xml"],
+        env=env, capture_output=True, text=True, timeout=4, check=False,
+    )
+
+
 def atomic_write(path, content):
     fd, temporary = tempfile.mkstemp(prefix=".hostnamed-test-", dir=str(path.parent))
     try:
@@ -208,6 +216,22 @@ def main():
                            "initial DefaultHostname")
                 print("PASS: initial hostname, machine-info, and os-release properties")
 
+                introspection = introspect_xml(env)
+                if introspection.returncode != 0:
+                    fail("D-Bus introspection failed: " + introspection.stderr.strip())
+                try:
+                    import xml.etree.ElementTree as ET
+                    root = ET.fromstring(introspection.stdout)
+                except ET.ParseError as exc:
+                    fail("D-Bus introspection did not return valid XML: " + str(exc))
+                interface = root.find("./interface[@name='" + SERVICE + "']")
+                method_node = interface.find("./method[@name='GetMachineInfo']") if interface is not None else None
+                args = method_node.findall("./arg") if method_node is not None else []
+                signature = [(arg.get("type"), arg.get("direction", "in")) for arg in args]
+                if signature != [("s", "in"), ("s", "out")]:
+                    fail("GetMachineInfo introspection signature mismatch: " + repr(signature))
+                print("PASS: D-Bus introspection exports GetMachineInfo with signature (s) -> (s)")
+
                 machine_info = call_method(env, "GetMachineInfo", "PRETTY_HOSTNAME")
                 if machine_info.returncode != 0 or "'Runtime Before'" not in machine_info.stdout:
                     fail("GetMachineInfo did not return PRETTY_HOSTNAME: " +
@@ -215,13 +239,19 @@ def main():
                 print("PASS: GetMachineInfo returns configured machine-info values")
 
                 invalid_field = call_method(env, "GetMachineInfo", "pretty_hostname")
-                if invalid_field.returncode == 0 or "Invalid machine-info field name" not in invalid_field.stderr:
-                    fail("GetMachineInfo accepted an invalid field name")
+                if (invalid_field.returncode == 0 or
+                        "GDBus.Error:org.freedesktop.DBus.Error.InvalidArgs:" not in invalid_field.stderr or
+                        "Invalid machine-info field name" not in invalid_field.stderr):
+                    fail("GetMachineInfo did not return the expected InvalidArgs error: " +
+                         invalid_field.stderr.strip())
                 print("PASS: GetMachineInfo rejects invalid field names")
 
                 missing_field = call_method(env, "GetMachineInfo", "ICON_NAME")
-                if missing_field.returncode == 0 or "is not set" not in missing_field.stderr:
-                    fail("GetMachineInfo did not report an unset field")
+                if (missing_field.returncode == 0 or
+                        "GDBus.Error:org.freedesktop.DBus.Error.InvalidArgs:" not in missing_field.stderr or
+                        "is not set" not in missing_field.stderr):
+                    fail("GetMachineInfo did not return the expected unset-field InvalidArgs error: " +
+                         missing_field.stderr.strip())
                 print("PASS: GetMachineInfo reports unset fields")
 
                 monitor = subprocess.Popen(
