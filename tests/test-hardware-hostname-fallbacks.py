@@ -5,7 +5,9 @@ import sys
 
 source_path = Path(sys.argv[1])
 source = source_path.read_text(encoding="utf-8")
-hardware_source = (source_path.parent / "rcl-hardware.c").read_text(encoding="utf-8")
+properties_source = Path(sys.argv[2]).read_text(encoding="utf-8")
+hardware_source = source_path.parent / "rcl-hardware.c"
+hardware_source = hardware_source.read_text(encoding="utf-8")
 
 def require(condition, message):
     if not condition:
@@ -29,7 +31,7 @@ require('rcl_hardware_first_usable_dup (a, b, NULL)' in hardware,
         "HardwareVendor must not expose a DT compatible prefix as a marketing name")
 require('rcl_hardware_first_usable_dup (a, b, dt)' in hardware,
         "HardwareModel should retain the device-tree model fallback")
-require('if (refresh_hardware &&' in source and 'rcl_hardware_snapshot_new' in hardware_source,
+require('if (refresh_hardware &&' in properties_source and 'rcl_hardware_snapshot_new' in hardware_source,
         "hardware discovery must be restricted to full refreshes")
 
 static_start = source.index("do_set_static_hostname (RclHostnameDaemon")
