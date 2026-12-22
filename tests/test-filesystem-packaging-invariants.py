@@ -7,6 +7,7 @@ root = Path(sys.argv[1])
 source = (root / "src/rcl-hostname.c").read_text(encoding="utf-8")
 hardware_source = (root / "src/rcl-hardware.c").read_text(encoding="utf-8")
 properties_source = (root / "src/rcl-hostname-properties.c").read_text(encoding="utf-8")
+hardware_methods_source = (root / "src/rcl-hostname-hardware.c").read_text(encoding="utf-8")
 polkit_source = (root / "src/rcl-polkit.c").read_text(encoding="utf-8")
 main_source = (root / "src/main.c").read_text(encoding="utf-8")
 meson = (root / "data/meson.build").read_text(encoding="utf-8")
@@ -46,7 +47,7 @@ require("org.freedesktop.hostname1.get-description" in
 # UUID validation enforces the canonical 8-4-4-4-12 form and rejects
 # all-zero/all-FF placeholders. Unsupported hardware reads return a stable
 # D-Bus NotSupported error.
-uuid_start = source.index("parse_uuid_bytes(")
+uuid_start = hardware_methods_source.index("parse_uuid_bytes(")
 uuid_end = source.index("static void\ndo_get_product_uuid", uuid_start)
 uuid_fn = source[uuid_start:uuid_end]
 for fragment, message in [
@@ -57,7 +58,7 @@ for fragment, message in [
     ("or_all != 0 && and_all != 0xff", "empty UUID placeholders must be rejected"),
 ]:
     require(fragment in uuid_fn, message)
-require('"org.freedesktop.DBus.Error.NotSupported"' in source,
+require('"org.freedesktop.DBus.Error.NotSupported"' in hardware_methods_source,
         "unavailable product UUID must return NotSupported")
 
 # Hardware identification should ignore DMI placeholders and fall back to
@@ -75,7 +76,7 @@ for fragment, message in [
     ('"System Product Name"', "common DMI placeholders must be recognized"),
 ]:
     require(fragment in hardware_source, message)
-require("RCL_DT_SERIAL" in source, "hardware serial must fall back to device-tree serial")
+require("RCL_DT_SERIAL" in hardware_methods_source, "hardware serial must fall back to device-tree serial")
 require("rcl_hardware_snapshot_new" in hardware_source and
         "if (refresh_hardware &&" in properties_source,
         "hardware discovery must be gated and use snapshots")
