@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Runtime configuration monitoring on a private D-Bus instance.
+
+This test deliberately edits the three compile-time configuration files. It
+therefore refuses to run unless all paths are existing regular files beneath
+one shared directory in /tmp. Original bytes and modes are restored in finally.
+"""
+import os
+import pathlib
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+SERVICE = "org.freedesktop.hostname1"
+OBJECT = "/org/freedesktop/hostname1"
+TIMEOUT = 12.0
+
+
+def fail(message):
+    raise AssertionError(message)
+
+
+def require_safe_paths(paths):
+    resolved = []
+    for raw in paths:
+        path = pathlib.Path(raw)
+        if not path.is_absolute() or path.is_symlink() or not path.is_file():
+            fail("refusing to modify non-regular, missing, symlink, or relative config path: " + raw)
+        real = path.resolve(strict=True)
+        if not real.is_relative_to(pathlib.Path("/tmp")):
+            fail("refusing to modify config path outside /tmp: " + str(real))
+        resolved.append(real)
+    parents = {p.parent for p in resolved}
+    if len(parents) != 1:
+        fail("all three test config files must share one parent directory")
+    return resolved
+
+
+def wait_until(check, label, timeout=TIMEOUT):
+    deadline = time.monotonic() + timeout
+    last = None
+    while time.monotonic() < deadline:
+        try:
+            value = check()
+            if value:
+                return value
+        except (OSError, subprocess.SubprocessError) as exc:
+            last = str(exc)
+        time.sleep(0.15)
+    fail("timed out waiting for " + label + (": " + last if last else ""))
+
+
+def get_property(env, name):
+    result = subprocess.run(
+        ["gdbus", "call", "--system", "--dest", SERVICE,
+         "--object-path", OBJECT, "--method",
+         "org.freedesktop.DBus.Properties.Get", SERVICE, name],
+        env=env, capture_output=True, text=True, timeout=4, check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip()
+
+
+def property_equals(env, name, value):
+    result = get_property(env, name)
+    return result if result and ("'" + value + "'") in result else None
+
+
+def atomic_write(path, content):
+    fd, temporary = tempfile.mkstemp(prefix=".hostnamed-test-", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, path.stat().st_mode & 0o777)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def wait_signal(monitor, property_name, timeout=TIMEOUT):
+    deadline = time.monotonic() + timeout
+    captured = ""
+    while time.monotonic() < deadline:
+        remaining = max(0, deadline - time.monotonic())
+        ready, _, _ = select.select([monitor.stdout], [], [], min(0.25, remaining))
+        if not ready:
+            if monitor.poll() is not None:
+                fail("gdbus monitor exited unexpectedly")
+            continue
+        line = monitor.stdout.readline()
+        captured += line
+        if "PropertiesChanged" in captured and property_name in captured:
+            return
+    fail("no PropertiesChanged signal observed for " + property_name + "; monitor output: " + captured[-2000:])
+
+
+def stop_process(process):
+    if process is not None and process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+def main():
+    if len(sys.argv) != 5:
+        print("usage: test-config-monitoring-runtime.py HOSTNAMED HOSTNAME_FILE MACHINE_INFO_FILE OS_RELEASE_FILE", file=sys.stderr)
+        return 2
+    for tool in ("dbus-daemon", "gdbus"):
+        if shutil.which(tool) is None:
+            print("SKIP: missing " + tool)
+            return 77
+
+    executable = pathlib.Path(sys.argv[1]).resolve()
+    if not executable.is_file():
+        print("missing hostnamed executable: " + str(executable), file=sys.stderr)
+        return 2
+
+    try:
+        hostname_path, machine_path, os_path = require_safe_paths(sys.argv[2:])
+    except AssertionError as exc:
+        print("SKIP: " + str(exc), file=sys.stderr)
+        return 77
+
+    originals = {
+        path: (path.read_bytes(), path.stat().st_mode & 0o777)
+        for path in (hostname_path, machine_path, os_path)
+    }
+
+    daemon = bus = monitor = None
+    try:
+        hostname_path.write_text("runtime-before.example.test\n", encoding="utf-8")
+        machine_path.write_text(
+            'PRETTY_HOSTNAME="Runtime Before"\nDEPLOYMENT="Test"\n',
+            encoding="utf-8",
+        )
+        os_path.write_text(
+            'NAME="Hostnamed Test"\nPRETTY_NAME="Hostnamed Runtime Before"\n'
+            'DEFAULT_HOSTNAME="runtime-default-before.example.test"\n',
+            encoding="utf-8",
+        )
+
+        with tempfile.TemporaryDirectory(prefix="hostnamed-config-bus-") as tmp:
+            directory = pathlib.Path(tmp)
+            socket = directory / "bus"
+            config = directory / "system.conf"
+            log_path = directory / "hostnamed.log"
+            config.write_text(
+                '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN" '
+                '"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">\n'
+                '<busconfig>\n'
+                '  <type>system</type>\n'
+                '  <listen>unix:path=' + str(socket) + '</listen>\n'
+                '  <policy context="default">\n'
+                '    <allow send_destination="*"/>\n'
+                '    <allow receive_sender="*"/>\n'
+                '    <allow own="*"/>\n'
+                '  </policy>\n'
+                '</busconfig>\n',
+                encoding="utf-8",
+            )
+            env = os.environ.copy()
+            env["DBUS_SYSTEM_BUS_ADDRESS"] = "unix:path=" + str(socket)
+            env.pop("G_DEBUG", None)
+
+            with log_path.open("w+", encoding="utf-8") as log:
+                bus = subprocess.Popen(
+                    ["dbus-daemon", "--config-file=" + str(config),
+                     "--nofork", "--nopidfile"],
+                    stdout=subprocess.DEVNULL, stderr=log,
+                )
+                wait_until(lambda: socket.exists() and bus.poll() is None,
+                           "private D-Bus socket")
+                monitor = subprocess.Popen(
+                    ["gdbus", "monitor", "--system", "--dest", SERVICE],
+                    env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    text=True, bufsize=1,
+                )
+                daemon = subprocess.Popen(
+                    [str(executable), "--verbose"], env=env,
+                    stdout=log, stderr=subprocess.STDOUT,
+                )
+
+                wait_until(lambda: property_equals(env, "StaticHostname",
+                                                   "runtime-before.example.test"),
+                           "initial StaticHostname")
+                wait_until(lambda: property_equals(env, "PrettyHostname",
+                                                   "Runtime Before"),
+                           "initial PrettyHostname")
+                wait_until(lambda: property_equals(env, "OperatingSystemPrettyName",
+                                                   "Hostnamed Runtime Before"),
+                           "initial OperatingSystemPrettyName")
+                wait_until(lambda: property_equals(env, "DefaultHostname",
+                                                   "runtime-default-before.example.test"),
+                           "initial DefaultHostname")
+                print("PASS: initial hostname, machine-info, and os-release properties")
+
+                atomic_write(hostname_path, b"runtime-after.example.test\n")
+                wait_until(lambda: property_equals(env, "StaticHostname",
+                                                   "runtime-after.example.test"),
+                           "StaticHostname update")
+                wait_signal(monitor, "StaticHostname")
+                print("PASS: HOSTNAME atomic replacement updates StaticHostname and emits PropertiesChanged")
+
+                atomic_write(
+                    machine_path,
+                    b'PRETTY_HOSTNAME="Runtime After"\nDEPLOYMENT="Test Updated"\n',
+                )
+                wait_until(lambda: property_equals(env, "PrettyHostname",
+                                                   "Runtime After"),
+                           "PrettyHostname update")
+                wait_signal(monitor, "PrettyHostname")
+                print("PASS: machine-info atomic replacement updates PrettyHostname and emits PropertiesChanged")
+
+                atomic_write(
+                    os_path,
+                    b'NAME="Hostnamed Test"\nPRETTY_NAME="Hostnamed Runtime After"\n'
+                    b'DEFAULT_HOSTNAME="runtime-default-after.example.test"\n',
+                )
+                wait_until(lambda: property_equals(env, "OperatingSystemPrettyName",
+                                                   "Hostnamed Runtime After"),
+                           "OperatingSystemPrettyName update")
+                wait_until(lambda: property_equals(env, "DefaultHostname",
+                                                   "runtime-default-after.example.test"),
+                           "DefaultHostname update")
+                wait_signal(monitor, "OperatingSystemPrettyName")
+                print("PASS: os-release atomic replacement updates OS properties and emits PropertiesChanged")
+
+                if daemon.poll() is not None:
+                    fail("hostnamed exited during configuration monitoring test")
+                print("PASS: hostnamed remained running on the private bus")
+        return 0
+    except Exception as exc:
+        print("FAIL: " + str(exc), file=sys.stderr)
+        return 1
+    finally:
+        stop_process(monitor)
+        stop_process(daemon)
+        stop_process(bus)
+        for path, (content, mode) in originals.items():
+            try:
+                atomic_write(path, content)
+                os.chmod(path, mode)
+            except OSError as exc:
+                print("ERROR: could not restore " + str(path) + ": " + str(exc),
+                      file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
