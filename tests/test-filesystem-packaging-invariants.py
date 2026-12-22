@@ -36,6 +36,11 @@ require("@PRIVILEGED_GROUP@" in rules and "subject.isInGroup" in rules,
 require("org.freedesktop.hostname1.set-static-hostname" in rules and
         "org.freedesktop.hostname1.set-machine-info" in rules,
         "polkit rules must cover hostname and machine-info mutations")
+require("org.freedesktop.hostname1.get-description" in rules,
+        "polkit rules must include the protected system description action")
+require("org.freedesktop.hostname1.get-description" in
+        (root / "data/org.freedesktop.hostname1.policy").read_text(encoding="utf-8"),
+        "get-description must have a declared Polkit policy action")
 
 # UUID validation enforces the canonical 8-4-4-4-12 form and rejects
 # all-zero/all-FF placeholders. Unsupported hardware reads return a stable
