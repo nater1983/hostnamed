@@ -246,7 +246,11 @@ def main():
                                                    "Runtime After"),
                            "PrettyHostname update")
                 wait_signal(monitor, "PrettyHostname")
-                print("PASS: machine-info atomic replacement updates PrettyHostname and emits PropertiesChanged")
+                updated_machine_info = call_method(env, "GetMachineInfo", "PRETTY_HOSTNAME")
+                if updated_machine_info.returncode != 0 or "'Runtime After'" not in updated_machine_info.stdout:
+                    fail("GetMachineInfo did not return the updated PRETTY_HOSTNAME: " +
+                         updated_machine_info.stderr.strip())
+                print("PASS: machine-info atomic replacement updates PrettyHostname, GetMachineInfo, and PropertiesChanged")
 
                 atomic_write(
                     os_path,
