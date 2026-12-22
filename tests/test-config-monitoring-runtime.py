@@ -222,9 +222,45 @@ def main():
                 try:
                     import xml.etree.ElementTree as ET
                     root = ET.fromstring(introspection.stdout)
-                except ET.ParseError as exc:
-                    fail("D-Bus introspection did not return valid XML: " + str(exc))
+                    source_xml = ET.parse(
+                        pathlib.Path(__file__).resolve().parents[1] /
+                        "data" / "org.freedesktop.hostname1.xml"
+                    ).getroot()
+                except (ET.ParseError, OSError) as exc:
+                    fail("could not parse runtime or canonical D-Bus introspection XML: " + str(exc))
                 interface = root.find("./interface[@name='" + SERVICE + "']")
+                source_interface = source_xml.find("./interface[@name='" + SERVICE + "']")
+                if interface is None or source_interface is None:
+                    fail("hostname1 interface missing from runtime or canonical introspection")
+
+                def method_signatures(node):
+                    signatures = {}
+                    for method in node.findall("./method"):
+                        signatures[method.get("name")] = [
+                            (arg.get("type"), arg.get("direction", "in"))
+                            for arg in method.findall("./arg")
+                        ]
+                    return signatures
+
+                runtime_methods = method_signatures(interface)
+                source_methods = method_signatures(source_interface)
+                if runtime_methods != source_methods:
+                    fail("runtime/canonical method introspection differs; runtime=" +
+                         repr(runtime_methods) + " canonical=" + repr(source_methods))
+
+                def property_signatures(node):
+                    return {
+                        prop.get("name"): (prop.get("type"), prop.get("access"))
+                        for prop in node.findall("./property")
+                    }
+
+                runtime_properties = property_signatures(interface)
+                source_properties = property_signatures(source_interface)
+                if runtime_properties != source_properties:
+                    fail("runtime/canonical property introspection differs; runtime=" +
+                         repr(runtime_properties) + " canonical=" + repr(source_properties))
+                print("PASS: runtime D-Bus methods and properties match canonical interface XML")
+
                 method_node = interface.find("./method[@name='GetMachineInfo']") if interface is not None else None
                 args = method_node.findall("./arg") if method_node is not None else []
                 signature = [(arg.get("type"), arg.get("direction", "in")) for arg in args]
