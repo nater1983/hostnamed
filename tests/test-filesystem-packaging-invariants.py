@@ -6,6 +6,7 @@ import sys
 root = Path(sys.argv[1])
 source = (root / "src/rcl-hostname.c").read_text(encoding="utf-8")
 hardware_source = (root / "src/rcl-hardware.c").read_text(encoding="utf-8")
+properties_source = (root / "src/rcl-hostname-properties.c").read_text(encoding="utf-8")
 polkit_source = (root / "src/rcl-polkit.c").read_text(encoding="utf-8")
 main_source = (root / "src/main.c").read_text(encoding="utf-8")
 meson = (root / "data/meson.build").read_text(encoding="utf-8")
@@ -76,9 +77,9 @@ for fragment, message in [
     require(fragment in hardware_source, message)
 require("RCL_DT_SERIAL" in source, "hardware serial must fall back to device-tree serial")
 require("rcl_hardware_snapshot_new" in hardware_source and
-        "if (refresh_hardware &&" in source,
+        "if (refresh_hardware &&" in properties_source,
         "hardware discovery must be gated and use snapshots")
-require("FS_IOC_GETFSUUID" in source and '"FileSystemID"' in source,
+require("FS_IOC_GETFSUUID" in properties_source and '"FileSystemID"' in properties_source,
         "FileSystemID must use the /var filesystem UUID ioctl")
 require('property name="FileSystemID" type="ay"' in
         (root / "data/org.freedesktop.hostname1.xml").read_text(encoding="utf-8"),
@@ -86,9 +87,9 @@ require('property name="FileSystemID" type="ay"' in
 require("g_strcmp0 (s->sku, s->model) == 0" in hardware_source and
         "g_strcmp0 (s->version, s->sku) == 0" in hardware_source,
         "duplicate SKU/version values must be suppressed")
-require("parse_id128_string" in source,
+require("parse_id128_string" in properties_source,
         "machine-id and boot-id must be parsed as strict 128-bit identifiers")
-require("IOCTL_VM_SOCKETS_GET_LOCAL_CID" in source and '"/dev/vsock"' in source,
+require("IOCTL_VM_SOCKETS_GET_LOCAL_CID" in properties_source and '"/dev/vsock"' in properties_source,
         "VSockCID must be queried through the vsock ioctl, not the device-node dev number")
 dbus_introspection = (root / "src/rcl-dbus.c").read_text(encoding="utf-8")
 for prop in ("DefaultHostname", "OperatingSystemPrettyName",
