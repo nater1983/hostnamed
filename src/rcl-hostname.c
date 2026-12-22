@@ -414,17 +414,11 @@ rcl_daemon_sync_dbus_properties_internal( RclHostnameDaemon *daemon,
       close (fd);
     }
 
-    GVariant *nv = g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE,
-                                               bytes, sizeof (bytes), 1);
-    if (!priv->file_system_id ||
-        !g_variant_equal (priv->file_system_id, nv)) {
-      g_clear_pointer (&priv->file_system_id, g_variant_unref);
-      priv->file_system_id = g_variant_ref_sink (nv);
-      g_variant_builder_add (&changed_props, "{sv}", "FileSystemID",
-                             priv->file_system_id);
-      any_changed = TRUE;
-    } else
-      g_variant_unref (nv);
+    priv->file_system_id = g_variant_ref_sink (
+      g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE, bytes, sizeof (bytes), 1));
+    g_variant_builder_add (&changed_props, "{sv}", "FileSystemID",
+                           priv->file_system_id);
+    any_changed = TRUE;
   }
 
   {
@@ -1139,7 +1133,11 @@ rcl_hostname_get_property_value( const gchar *property_name,
   if( g_strcmp0(property_name, "ChassisAssetTag"            ) == 0 ) RETURN_STR(chassis_asset_tag);
   if( g_strcmp0(property_name, "MachineID") == 0 ) return priv->machine_id ? g_variant_ref(priv->machine_id) : g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE,NULL,0,1);
   if( g_strcmp0(property_name, "BootID") == 0 ) return priv->boot_id ? g_variant_ref(priv->boot_id) : g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE,NULL,0,1);
-  if( g_strcmp0(property_name, "FileSystemID") == 0 ) return priv->file_system_id ? g_variant_ref(priv->file_system_id) : g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE, NULL, 0, 1);
+  if( g_strcmp0(property_name, "FileSystemID") == 0 ) {
+    static const guint8 zero_id[16] = { 0 };
+    return priv->file_system_id ? g_variant_ref (priv->file_system_id) :
+      g_variant_new_fixed_array (G_VARIANT_TYPE_BYTE, zero_id, 16, 1);
+  }
   if( g_strcmp0(property_name, "VSockCID") == 0 ) return g_variant_new_uint32(priv->vsock_cid);
   if( g_strcmp0(property_name, "FirmwareDate"              ) == 0 )
     return g_variant_new_uint64 (priv->firmware_date_usec);
