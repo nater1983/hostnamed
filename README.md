@@ -109,40 +109,6 @@ The ASan command disables leak detection for this test configuration; it does
 not constitute a leak-free certification. Installed-system authorization and
 activation still require separate target-system testing.
 
-## Project layout
-
-```
-.
-├── meson.build           # top-level build definition
-├── meson_options.txt     # user-settable options (-D flags)
-├── src/
-│   ├── meson.build                 # hostnamed source list and dependencies
-│   ├── main.c                      # main loop, bus lifecycle, configuration monitoring
-│   ├── rcl-config.[ch]             # configuration parsing and persistence
-│   ├── rcl-dbus.[ch]               # D-Bus interface registration and dispatch adapter
-│   ├── rcl-hardware.[ch]           # cached hardware discovery and snapshot handling
-│   ├── rcl-hostname.[ch]           # daemon core, authorization, dispatch, lifecycle
-│   ├── rcl-hostname-private.h      # private daemon state and internal interfaces
-│   ├── rcl-hostname-properties.c   # D-Bus property getters and refresh
-│   ├── rcl-hostname-hardware.c     # hardware identity methods
-│   ├── rcl-hostname-describe.c     # JSON description method
-│   ├── rcl-hostname-tags.c         # machine tag operations
-│   ├── rcl-hostname-machine-info.c # machine-info update operations
-│   ├── rcl-hostname-operations.c   # transient and static hostname operations
-│   └── rcl-polkit.[ch]             # asynchronous authorization support
-├── data/
-│   ├── meson.build                                    # installs D-Bus and polkit data files
-│   ├── org.freedesktop.hostname1.service.in           # D-Bus activation
-│   ├── org.freedesktop.hostname1.conf                 # D-Bus security policy
-│   └── org.freedesktop.hostname1.policy               # polkit actions
-├── tests/               # source invariants and private-bus integration tests
-├── man/                 # hostnamed(8) and hostnamectl(1)
-└── po/
-    ├── meson.build       # gettext / i18n integration
-    ├── POTFILES          # source files with translatable strings
-    └── LINGUAS           # enabled translation languages
-```
-
 ## D-Bus interface quick reference
 
 ```sh
