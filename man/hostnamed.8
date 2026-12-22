@@ -276,14 +276,14 @@ Returns the first usable serial number from the DMI product, board, or chassis
 serial fields. Placeholder values are skipped. On systems without a usable
 DMI serial, the device-tree serial-number property is used when available.
 .TP
-.B SetTags(as tags, b interactive)
+.B SetTags(as tags)
 Replaces the machine's tag list with
 .IR tags .
 Requires the
 .B org.freedesktop.hostname1.set-machine-info
 PolKit action.
 .TP
-.B AddAndRemoveTags(as add, as remove, b interactive)
+.B AddAndRemoveTags(as add, as remove)
 Adds the tags in
 .I add
 and removes the tags in
@@ -313,13 +313,13 @@ For methods that take an
 argument, a value of
 .B true
 indicates the caller is willing to wait for a PolKit authentication
-dialog from the user's session PolKit agent. If authentication could
-succeed only through interaction but
-.B interactive
-is
-.BR false ,
-the daemon returns
-.B org.freedesktop.DBus.Error.InteractiveAuthorizationRequired .
+dialog from the user's session PolKit agent. Methods whose upstream
+D-Bus signatures do not include that argument (including
+.BR GetHardwareSerial ,
+.BR SetTags ,
+and
+.BR AddAndRemoveTags )
+request interactive authorization by default.
 Denied requests and operation failures are returned as D-Bus errors.
 .SH AUTHORIZATION
 Access to the
